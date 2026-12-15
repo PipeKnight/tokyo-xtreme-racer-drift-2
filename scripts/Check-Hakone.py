@@ -23,7 +23,7 @@ IMPACT = {
 }
 
 
-def inspect(data, frame=None):
+def unpack(data):
     for scale in (1, 2, 3, 4):
         width, height = 640 * scale, 448 * scale
         header = f"P6\n{width} {height}\n255\n".encode("ascii")
@@ -31,6 +31,11 @@ def inspect(data, frame=None):
             break
     else:
         raise ValueError("Expected a complete 640x448 binary PPM or an integer multiple")
+    return scale, width, memoryview(data)[len(header):]
+
+
+def inspect(data, frame=None):
+    scale, width, pixels = unpack(data)
     regions = REGIONS
     if frame in IMPACT:
         rect, fraction = IMPACT[frame]
@@ -38,7 +43,13 @@ def inspect(data, frame=None):
         minimum = int((end_x - x) * (end_y - y) * fraction)
         regions = {"visible asphalt": (rect, minimum, lambda r, g, b:
                    max(r, g, b) - min(r, g, b) < 19 and min(r, g, b) > 62)}
-    pixels = memoryview(data)[len(header):]
+    if frame in range(9286, 9297):
+        # The alternate line reaches the inside fence at 88 mph. A nearby post
+        # previously hid the road centre and then the left side in consecutive frames.
+        regions = {
+            "centre road": ((230, 196, 370, 230), 3800, lambda r, g, b: r > 68),
+            "left road": ((56, 251, 171, 347), 9200, lambda r, g, b: r > 68),
+        }
     failures = []
     for name, ((x0, y0, x1, y1), minimum, matches) in regions.items():
         count = 0
@@ -52,12 +63,53 @@ def inspect(data, frame=None):
     return failures
 
 
+def time_mask(data, bounds):
+    scale, width, pixels = unpack(data)
+    left, top, right, bottom = bounds
+    return bytes(pixels[3 * (width * y + x)] < 38
+                 for y in range(top * scale, bottom * scale)
+                 for x in range(left * scale, right * scale))
+
+
+def compare_times(first, second, bounds):
+    a, b = time_mask(first, bounds), time_mask(second, bounds)
+    if len(a) != len(b) or not 0.06 < sum(a) / len(a) < 0.25:
+        raise ValueError("Missing or unreadable time fields, or mismatched scales")
+    changes = sum(x != y for x, y in zip(a, b))
+    if changes > len(a) // 500:
+        raise ValueError(f"Time field changed at {changes} of {len(a)} pixels")
+
+
+def check_restart(frames):
+    # Compare glyphs only. Menu backgrounds and cursor highlights animate.
+    for mode, before, after, box in (
+        ("ranking", 32000, 4510, (64, 193, 594, 212)),
+        ("replay", 25700, 4130, (480, 274, 586, 299)),
+    ):
+        source = frames / f"frame_{before:05}.ppm"
+        restored = frames.parent / mode / "frames" / f"frame_{after:05}.ppm"
+        compare_times(source.read_bytes(), restored.read_bytes(), box)
+        print(f"Restored {mode} fields match.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("frames", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fence-camera", action="store_true")
+    mode.add_argument("--opening", action="store_true")
+    mode.add_argument("--saved-times", action="store_true")
     args = parser.parse_args()
+    if args.saved_times:
+        check_restart(args.frames)
+        return 0
+    frames = FRAMES
+    if args.opening or args.fence_camera:
+        frames = tuple(n for n in FRAMES if n not in IMPACT)
+    if args.fence_camera:
+        frames += tuple(range(9286, 9297))
     failed = False
-    for frame in FRAMES:
+    for frame in frames:
         path = args.frames / f"frame_{frame:05}.ppm"
         try:
             issues = inspect(path.read_bytes(), frame)
@@ -67,7 +119,7 @@ def main():
             print(f"{path.name} requires review: {', '.join(issues)}")
             failed = True
     if not failed:
-        print(f"Hakone visibility checks passed on {len(FRAMES)} frames. Review the mirror and moving scenery manually.")
+        print(f"Hakone visibility checks passed on {len(frames)} frames. Review the mirror and moving scenery manually.")
     return int(failed)
 
 

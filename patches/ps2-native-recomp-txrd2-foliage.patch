@@ -1,6 +1,6 @@
 --- a/runtime/src/gs/gs.cpp
 +++ b/runtime/src/gs/gs.cpp
-@@ -792,11 +792,52 @@
+@@ -792,11 +792,59 @@
  
  }
  
@@ -31,9 +31,16 @@
 +    if (width <= 0 || height <= 0) return false;
 +    const bool wrapped = (a.z | b.z | d.z) > 0xffffu;
 +    const auto minq = std::min({a.q, b.q, d.q});
-+    // Long fence strips can also span the viewport. Only reject 128x64 strips
-+    // that cross the camera plane with invalid 16-bit depth.
-+    if (size == 0x67u) return wrapped && minq < 0;
++    if (size == 0x67u) {
++        if (wrapped && minq < 0) return true;
++        // A close fence post can pass between the car and the chase camera.
++        // Leave the long rails intact. Check the narrow strip in the atlas,
++        // positive depth at all corners and coverage in both dimensions.
++        const bool post = (c.clamp & 15u) == 15u && ((c.clamp >> 4) & 1023u) == 31u &&
++                          ((c.clamp >> 14) & 1023u) == 64u && ((c.clamp >> 24) & 1023u) == 63u;
++        return post && minq > 0.25f && std::max({a.q, b.q, d.q}) > 0.5f &&
++               span(a.x, b.x, d.x) > unsigned(width) * 8 && span(a.y, b.y, d.y) > unsigned(height) * 8;
++    }
 +    if (size == 0x88u) {
 +        return (wrapped && minq < 0) || (std::max({a.q, b.q, d.q}) > 0.25f &&
 +                span(a.x, b.x, d.x) > unsigned(width) * 16 &&

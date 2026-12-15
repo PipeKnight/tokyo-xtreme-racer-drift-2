@@ -16,6 +16,8 @@ param(
     [long]$TestClock,
     [int[]]$CaptureFrame,
     [string[]]$Press,
+    [ValidatePattern('^[0-9]+:(lx|ly|rx|ry):[0-9]{1,3}:[0-9]+$')]
+    [string[]]$Axis,
     [switch]$Direct,
     [switch]$Fullscreen,
     [switch]$Widescreen,
@@ -28,7 +30,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
 $backendRevision = '157e1781de61c1b338986a8f6350024838c048f1'
-$runnerRevision = 'txrd2-6'
+$runnerRevision = 'txrd2-8'
 $backend = Join-Path $setup "ps2-native-recomp-$backendRevision"
 $toolchain = if ($ToolsDirectory) { (Resolve-Path -LiteralPath $ToolsDirectory).Path } else { Join-Path $setup 'portable' }
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
@@ -283,6 +285,10 @@ try {
         foreach ($frame in $CaptureFrame) { $runnerArgs += '--frame-at', $frame.ToString() }
     }
     foreach ($inputPress in $Press) { $runnerArgs += '--press', $inputPress }
+    foreach ($hold in $Axis) {
+        if ([int]($hold.Split(':')[2]) -gt 255) { throw 'A stick value must be in the range 0 to 255.' }
+        $runnerArgs += '--axis', $hold
+    }
     $started = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     $log = Join-Path $logs "runner-$started.stderr.log"
     $argLine = $runnerArgs | ForEach-Object { '"' + ($_ -replace '(\\+)$', '$1$1') + '"' }

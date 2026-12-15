@@ -32,6 +32,30 @@ class VisibilityTests(unittest.TestCase):
         data = b"P6\n1280 896\n255\n" + bytes([90, 90, 90]) * 1280 * 896
         self.assertFalse(checker["inspect"](data, 9600))
 
+    def test_post_crosses_both_road_windows(self):
+        self.fill(0, 0, 640, 448, (90, 90, 90))
+        self.assertFalse(checker["inspect"](self.header + self.pixels, 9290))
+        self.fill(230, 196, 370, 230, (15, 15, 15))
+        self.assertEqual(len(checker["inspect"](self.header + self.pixels, 9290)), 1)
+        self.fill(56, 251, 171, 347, (15, 15, 15))
+        self.assertEqual(len(checker["inspect"](self.header + self.pixels, 9291)), 2)
+
+    def test_compare_time_fields(self):
+        box = (100, 100, 200, 120)
+        self.fill(*box, (170, 150, 100))
+        self.fill(116, 100, 127, 120, (0, 0, 0))
+        first = self.header + self.pixels
+        self.fill(150, 100, 200, 120, (160, 140, 80))
+        checker["compare_times"](first, self.header + self.pixels, box)
+        self.fill(130, 102, 137, 118, (0, 0, 0))
+        with self.assertRaisesRegex(ValueError, "changed"):
+            checker["compare_times"](first, self.header + self.pixels, box)
+
+    def test_empty_time_fields_do_not_pass(self):
+        blank = self.header + bytes(640 * 448 * 3)
+        with self.assertRaisesRegex(ValueError, "unreadable"):
+            checker["compare_times"](blank, blank, (100, 100, 200, 120))
+
     def test_invalid_capture(self):
         for data in (b"", self.header + self.pixels[:-1], b"P6\n320 224\n255\n" + self.pixels):
             with self.assertRaises(ValueError):

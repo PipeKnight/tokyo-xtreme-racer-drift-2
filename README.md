@@ -84,14 +84,34 @@ After Prepare, run `.\scripts\Test-Route.ps1 -Disc $disc` with the same setup an
 
 ### Hakone visibility
 
-Use the default 1× scale and the same disc language you used for Prepare. Run both views in separate profiles.
+Use the default 1× scale and the same disc language you used for Prepare. Run each test in a separate profile.
 
 ~~~powershell
 .\scripts\Test-Route.ps1 -Disc $disc
 .\scripts\Test-Route.ps1 -Disc $disc -ChaseCamera
+.\scripts\Test-Route.ps1 -Disc $disc -FenceCamera
 ~~~
 
-At 1× and 2× each route calls `Check-Hakone.py` on seven opening samples between 8320 and 8630, then on frames 9270 and 9600 after barrier contact. The thresholds apply to these daytime captures only. Review moving branches, signs, mirrors and the remainder of the run manually. To compare the original renderer, set `$env:PS2_TXRD2_FOLIAGE_GUARD = '0'` before a new process. Clear the override with `Remove-Item Env:PS2_TXRD2_FOLIAGE_GUARD` after comparison. The check should flag the original obstruction.
+At 1× and 2× the first two routes call `Check-Hakone.py` on seven opening samples between 8320 and 8630, then on frames 9270 and 9600 after barrier contact. The `-FenceCamera` route steers into the right turn at 88 mph. It checks the same opening, then all eleven frames from 9286 through 9296 for a fence post stretching across the chase view. The thresholds apply to these daytime captures only. Review moving branches, signs, mirrors and the remainder of the run manually. To compare the original renderer, set `$env:PS2_TXRD2_FOLIAGE_GUARD = '0'` before a new process. Clear the override with `Remove-Item Env:PS2_TXRD2_FOLIAGE_GUARD` after comparison. The check should flag the original obstruction.
+
+### Hakone time attack and replay
+
+Prepare the English SLUS-21394 1.00 program and run these tests separately.
+
+~~~powershell
+.\scripts\Test-Route.ps1 -Disc $disc -TimeAttack -WithSetup
+.\scripts\Test-Route.ps1 -Disc $disc -TimeAttack -RenderScale 2
+~~~
+
+Both runs start with a new test card under `local/qa`. The first warms the cache during setup. The second uses a cold player cache. The test drives the Garaiya in Record Challenge TA using guest buttons and 1,510 left-stick samples from `scripts/hakone-steering.txt`, one every ten frames. It finishes the downhill, saves the replay in slot 1 and saves system data separately. Expect frequent barrier contact and time penalties. This route tests persistence under repeated collisions.
+
+The script starts two more processes with independent copies of the saved card and fresh caches. It checks for reads, zero page writes and an unchanged file hash on each copy. At 1× and 2× it compares the shapes of the time digits before and after restart. Also check the frames yourself.
+
+| Test | Before exit | After restart |
+| --- | --- | --- |
+| Ranking | `frames/frame_32000.ppm` | `ranking/frames/frame_04510.ppm` |
+| Replay slot | `frames/frame_25700.ppm` | `replay/frames/frame_04130.ppm` |
+| Replay playback | Confirm the car, course and time in slot 1 | Watch the car change position in `replay/frames` at 8500 and 9510. |
 
 ## Development checks on 15 December 2026
 
@@ -103,7 +123,8 @@ Windows x64, NVIDIA RTX 4070, headless Vulkan, 1×. These checks cover the suppl
 - At low speed, distorted tree polygons obscured the road. This appeared in both languages and persisted under software rendering and VU1 interpretation. Tracing a visible pixel in frame 8376 identified a triangle over 3000 pixels tall on a 640 × 448 target. Switching views shifted the obstruction to later frames.
 - The Drift 2 launcher enables a workaround for fogged, alpha-tested, perspective-textured triangle strips using indexed cutouts and writable 16-bit depth. The filter checks 128 × 128 foliage, 128 × 64 strips with wrapped depth and negative perspective, and 256 × 256 projections that wrap or cover both screen dimensions at close range. It rejects suspect projections before rasterization and keeps the strip history intact. The test does not depend on frame number, track name or a texture address. This is a heuristic. Check other roads, close scenery and mirrors for false positives.
 - English chase and forward views passed nine samples each at 1× and 2× from the same checkpoint. A separate fresh Russian run passed the nine samples at 2×. The tests cover the opening and the first rail contact. Both retained the lane marking, sky and roadside fences. An earlier, broader filter removed sections of the fence. The check correctly rejected those captures.
-- Pending game checks include a timed finish, replay, career progress and a cold save reload.
+- A separate 88 mph turn exposed a close fence post projecting across the chase camera. The filter now checks the cutout's texture dimensions, repeat region, depth and projected extent. With the guard off, nine of eleven consecutive frames failed at each scale. With it on, all eleven passed at both scales. Fresh Russian 1× and English 2× fence routes also passed all 18 samples each.
+- The English Hakone time attack at 1× and 2× finished in 04:19.808 plus 03:25 in penalties after 142 contacts. The ranking and replay both showed 07:44.808 after separate restarts. Replay playback advanced on the downhill. The 1× run with setup had no blocking EE translations in 40,630 frames. The 2× run with a cold cache blocked 19 times. To isolate the effect of setup, compare the same scale. These tests do not cover Conquest progression, real-time pacing or a physical wheel.
 
 Setup and unattended captures now start up to two VU compiler jobs at normal priority. Raising the priority of a compiler wrapper after launch can leave its child processes at low priority. Interactive play keeps the backend defaults.
 
