@@ -1,6 +1,6 @@
 --- a/runtime/src/gs/gs.cpp
 +++ b/runtime/src/gs/gs.cpp
-@@ -792,13 +792,54 @@
+@@ -792,11 +792,52 @@
  
  }
  
@@ -54,5 +54,3 @@
 -    if (draw) {
 +    if (draw && !(prim == 4 && txrd2_overflow(s))) {
          if (!trace::any() || trace::draw(s, needed)) {
-             if (cpu_raster()) raster::draw(s, s.queue, needed);
- #ifdef PS2_GPU
