@@ -47,8 +47,11 @@ After Prepare, run `.\scripts\Test-Route.ps1 -Disc $disc` with the same setup an
 Windows x64, NVIDIA RTX 4070, headless Vulkan, 1×. These checks cover the supplied disc variants only. Separate cold builds shared development tools and backend source on this PC. The disc inspector selected only the intended game across five local images.
 
 - Conquest reached name entry. Record Challenge loaded a Garaiya and ran the Hakone downhill time attack. Scripted acceleration moved the car and braking returned the speed display to zero. This route hits barriers and does not finish the run.
-- A 1,500-frame introduction left VU1 cold. The new 5,700-frame preparation route enters the Record Challenge showroom. An independent cold run and a second invocation succeeded. English and Russian programs were built in different runner slots. The Russian menu displayed localized text and the Garaiya in the showroom.
+- A 1,500-frame introduction left VU1 cold. The new 5,700-frame preparation route enters the Record Challenge showroom. An independent cold run and a second invocation succeeded. English and Russian programs were built in different runner slots. Both variants reached the Hakone downhill.
+- Open visibility issue on the delayed-throttle route. At frame 8320 the road is visible. Branches enter the forward view at 8350 and obscure most of the view at 8380. The road is visible again by 8550. The same obstruction appeared in the Russian build. Replaying from the same English checkpoint with the VU1 interpreter gave identical pixels at these four frames. The software renderer also showed the obstruction. Switching to the chase camera with Triangle at 8255 shifts the obstruction. The road is visible at 8380, partially covered at 8480 and obscured at 8630. Compare original behavior before changing geometry or culling.
 - Pending game checks include a timed finish, replay, career progress and a cold save reload.
+
+Setup and unattended captures now start up to two VU compiler jobs at normal priority. Raising the priority of a compiler wrapper after launch can leave its child processes at low priority. Interactive play keeps the backend defaults.
 
 ### Release checks still open
 

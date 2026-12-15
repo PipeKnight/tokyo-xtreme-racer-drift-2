@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 # Fixed guest button events do not exercise host controller hardware.
 $root = Split-Path -Parent $PSScriptRoot
 $session = Join-Path $root ('local/qa/' + [guid]::NewGuid().ToString('N'))
-$frames = @(2430,5620,6950,8550,9450,10500,12060)
+$frames = @(2430,5620,6950,8320,8350,8380,8550,9450,10500,12060)
 $options = @{
     Disc = $Disc
     DataDirectory = $session
@@ -41,4 +41,4 @@ foreach ($n in $frames) {
         throw "Missing or incomplete capture at frame $n"
     }
 }
-Write-Output "Capture complete. Review Record Challenge, Garaiya, Hakone downhill and braking in $session/frames."
+Write-Output "Capture complete. Review Record Challenge, Garaiya, Hakone downhill, foliage at frames 8320 to 8550 and braking in $session/frames."
