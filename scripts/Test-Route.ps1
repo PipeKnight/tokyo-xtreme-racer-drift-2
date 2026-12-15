@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 # Fixed guest button events do not exercise host controller hardware.
 $root = Split-Path -Parent $PSScriptRoot
 $session = Join-Path $root ('local/qa/' + [guid]::NewGuid().ToString('N'))
-$frames = @(2430,5620,6950,8320,8350,8380,8400,8480,8550,8630,9450,10500,12060)
+$frames = @(2430,5620,6950,8320,8350,8380,8400,8480,8550,8630,9270,9450,9600,10500,12060)
 $options = @{
     Disc = $Disc
     DataDirectory = $session
@@ -56,10 +56,10 @@ foreach ($n in $frames) {
         throw "Missing or incomplete capture at frame $n"
     }
 }
-if ($RenderScale -eq 1) {
+if ($RenderScale -le 2) {
     $location = if ($SetupDirectory) { $SetupDirectory } else { Join-Path $root 'local/setup' }
     $tools = if ($ToolsDirectory) { $ToolsDirectory } else { Join-Path $location 'portable' }
     & (Join-Path $tools 'python/python.exe') -B -I (Join-Path $PSScriptRoot 'Check-Hakone.py') "$session/frames"
     if ($LASTEXITCODE) { throw "Review visibility in $session/frames." }
 }
-Write-Output "Capture complete. Review Record Challenge, Garaiya, Hakone downhill, foliage at frames 8320 to 8630 and braking in $session/frames."
+Write-Output "Capture complete. Review Record Challenge, Garaiya, Hakone downhill, foliage at frames 8320 to 8630, rail contact at 9270 and 9600, and braking in $session/frames."

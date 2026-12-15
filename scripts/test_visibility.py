@@ -22,6 +22,16 @@ class VisibilityTests(unittest.TestCase):
     def test_clear_road_and_fences(self):
         self.assertEqual(checker["inspect"](self.header + self.pixels), [])
 
+    def test_impact_requires_visible_asphalt(self):
+        for frame, (rect, _) in checker["IMPACT"].items():
+            self.assertTrue(checker["inspect"](self.header + self.pixels, frame))
+            self.fill(*rect, (92, 96, 95))
+            self.assertFalse(checker["inspect"](self.header + self.pixels, frame))
+
+    def test_impact_at_double_scale(self):
+        data = b"P6\n1280 896\n255\n" + bytes([90, 90, 90]) * 1280 * 896
+        self.assertFalse(checker["inspect"](data, 9600))
+
     def test_invalid_capture(self):
         for data in (b"", self.header + self.pixels[:-1], b"P6\n320 224\n255\n" + self.pixels):
             with self.assertRaises(ValueError):

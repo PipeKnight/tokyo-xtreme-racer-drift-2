@@ -6,7 +6,46 @@ Local development build. Prepare a native runner from your own PlayStation 2 dis
 
 LOADER.00 selects ENG.00 with BUILD.TOC or RUS.00 with BUILD.NEW. The English program on the test disc matches SLUS_213.94 byte for byte. The selector reports PAL. The English game requested NTSC (SetGsCrt mode 0x2). Use `-DiscLanguage Russian` for both Prepare and Play to select the alternate program. English is the default. During Prepare the inspector stages only the requested game executable in the local build folder. Each program gets a separate cache. Use separate player directories when testing incompatible saves.
 
-## First run
+## Portable Windows build
+
+The primary download is TXRDrift2Recomp-Windows-x64.exe. The Easy Setup ZIP contains that same executable and recomplauncher.json. Both need an extracted PS2 DVD ISO and network access to download build tools on first use. Neither contains a game, compiled game code or a memory card.
+
+To build from source, run these commands from the repository root in PowerShell on Windows x64. The packaging script verifies the upstream archive against the project's pinned digest.
+
+~~~powershell
+$rev = '157e1781de61c1b338986a8f6350024838c048f1'
+$archive = Join-Path (New-Item -ItemType Directory -Force -Path .\local).FullName "ps2-native-recomp-$rev.zip"
+Invoke-WebRequest -Uri "https://codeload.github.com/exoteric33/ps2-native-recomp/zip/$rev" -OutFile $archive
+.\scripts\New-WindowsRelease.ps1 -BackendArchive $archive
+python -B .\scripts\Check-Package.py .\build\windows-release-x64
+~~~
+
+Python on PATH is only needed for the package check. To try the packaged launcher, start the EXE and select the ISO, or supply the paths explicitly.
+
+~~~powershell
+$exe = '.\build\windows-release-x64\TXRDrift2Recomp-Windows-x64.exe'
+$disc = 'C:\Games\TXRDrift2Recomp.iso'
+$data = 'C:\Games\TXRDrift2RecompData'
+& $exe --inspect-disc --disc $disc --data-dir $data
+& $exe --prepare --disc $disc --data-dir $data
+& $exe --direct --disc $disc --data-dir $data --controller-layout racing-triggers
+~~~
+
+Use the same writable data folder on each launch. Keep the ISO available. Direct play uses the prepared tools and runner without opening PowerShell. Repeat preparation after changing programs or replacing a broken cache. If Windows has disabled short file names and the installation path contains square brackets, pass the same short, bracket-free --setup-dir on every command. This keeps the compiler files separate from the player folder.
+
+On a supported bilingual disc, append --disc-language russian to all three commands to select the alternate program.
+
+### Reproduce the installation check
+
+Use an unused local folder. This test provisions tools, builds the game and writes a private test cache. Reserve several GB. The ZIP is unpacked in a path containing both spaces and brackets. The test exercises the profile arguments, verifies 200 frames of direct play, removes one test library from the cache, runs setup again and checks 200 frames through the standalone EXE. It preserves the logs under the test folder. Treat the folder as private.
+
+~~~powershell
+python -B .\scripts\Check-Installation.py .\build\windows-release-x64 $disc .\local\fresh-check
+~~~
+
+For a faster follow-up, point --setup-dir at a separate test installation with the same backend. Record that reuse when reporting results.
+
+## First run from source
 
 Use 64-bit PowerShell on Windows. Supply an extracted DVD ISO and keep it available for subsequent launches. If you have a compatible portable toolchain, add `-ToolsDirectory 'C:\path\to\portable'` to each command. Otherwise setup provisions tools locally.
 
@@ -52,7 +91,7 @@ Use the default 1× scale and the same disc language you used for Prepare. Run b
 .\scripts\Test-Route.ps1 -Disc $disc -ChaseCamera
 ~~~
 
-At 1× each route calls `Check-Hakone.py` on seven 640 × 448 frames between 8320 and 8630. The thresholds apply to these daytime captures only. Review moving branches, signs, mirrors and the remainder of the run manually. To compare the original renderer, set `$env:PS2_TXRD2_FOLIAGE_GUARD = '0'` before a new process. Clear the override with `Remove-Item Env:PS2_TXRD2_FOLIAGE_GUARD` after comparison. The check should flag the original obstruction.
+At 1× and 2× each route calls `Check-Hakone.py` on seven opening samples between 8320 and 8630, then on frames 9270 and 9600 after barrier contact. The thresholds apply to these daytime captures only. Review moving branches, signs, mirrors and the remainder of the run manually. To compare the original renderer, set `$env:PS2_TXRD2_FOLIAGE_GUARD = '0'` before a new process. Clear the override with `Remove-Item Env:PS2_TXRD2_FOLIAGE_GUARD` after comparison. The check should flag the original obstruction.
 
 ## Development checks on 15 December 2026
 
@@ -62,8 +101,8 @@ Windows x64, NVIDIA RTX 4070, headless Vulkan, 1×. These checks cover the suppl
 - Both English and Russian programs reached the Hakone downhill. In fresh profiles each blocked on EE translation 19 times, including 15 waits during the switch from the showroom to the stage (frames 7081 to 7246). Setup now drives the Garaiya to frame 9450 on a disposable card. The previous showroom-only manifest cannot satisfy the new warm-up.
 - A new Direct3D 12 setup on the English program published 19 EE libraries and eight VU libraries. A new Vulkan process using that cache reached frame 12090 with zero blocking EE translations. It loaded 38 vector programs and compiled ten more in the background. A second Vulkan process loaded all 48 with no new VU compilations or blocking EE translations. Both runs had identical bytes in all 12 captured frames. These counts do not measure frame pacing.
 - At low speed, distorted tree polygons obscured the road. This appeared in both languages and persisted under software rendering and VU1 interpretation. Tracing a visible pixel in frame 8376 identified a triangle over 3000 pixels tall on a 640 × 448 target. Switching views shifted the obstruction to later frames.
-- The Drift 2 launcher enables a workaround for fogged, alpha-tested, perspective-textured triangle strips using 128 × 128 indexed cutouts and writable 16-bit depth. It rejects suspect projections before rasterization and keeps the strip history intact. The test does not depend on frame number, track name or a texture address. This is a heuristic. Check other roads, close scenery and mirrors for false positives.
-- Fresh English chase and Russian forward views passed the seven visibility samples at 1×. Both retained the lane marking, sky and roadside fences. An earlier, broader filter removed sections of the fence. The check correctly rejected those captures.
+- The Drift 2 launcher enables a workaround for fogged, alpha-tested, perspective-textured triangle strips using indexed cutouts and writable 16-bit depth. The filter checks 128 × 128 foliage, 128 × 64 strips with wrapped depth and negative perspective, and 256 × 256 projections that wrap or cover both screen dimensions at close range. It rejects suspect projections before rasterization and keeps the strip history intact. The test does not depend on frame number, track name or a texture address. This is a heuristic. Check other roads, close scenery and mirrors for false positives.
+- English chase and forward views passed nine samples each at 1× and 2× from the same checkpoint. A separate fresh Russian run passed the nine samples at 2×. The tests cover the opening and the first rail contact. Both retained the lane marking, sky and roadside fences. An earlier, broader filter removed sections of the fence. The check correctly rejected those captures.
 - Pending game checks include a timed finish, replay, career progress and a cold save reload.
 
 Setup and unattended captures now start up to two VU compiler jobs at normal priority. Raising the priority of a compiler wrapper after launch can leave its child processes at low priority. Interactive play keeps the backend defaults.
@@ -72,8 +111,12 @@ Setup and unattended captures now start up to two VU compiler jobs at normal pri
 
 A windowed 1280×720 Vulkan launch on the RTX 4070 reached the 200-frame limit with VSync Off at 2× (Immediate). The runner log confirmed the requested presentation mode. This short run does not measure race performance or audio sync.
 
+### Local package check
+
+Setup used a fresh player profile and a shared QA toolchain. A separate first build created the game runner from the disc in the same build tree. The packaged profile passed preparation, 200 frames of direct play, repair after a missing VU library and 200 frames of normal portable play without rewriting the completed cache marker. The check used Vulkan on Windows x64. No player memory card was created.
+
 ### Release checks still open
 
 - The virtual checks passed 62 classic, 72 racing, 22 wheel, 42 feedback and 38 motor assertions. Test partial throttle, braking, calibration, unplugging and reconnecting in a race. Keep physical feedback off until game commands are verified.
 - Review audio, cold and warm frame times, display modes, 2× and ultrawide output on hardware. Check both graphics APIs and the integrated GPU.
-- Test independent setup and recovery, package a portable EXE and matching Easy Setup ZIP, verify provenance and updates, then validate the RecompLauncher profile. No public release has been verified.
+- Repeat setup and recovery on the final release, verify provenance and updates, then test installation through RecompLauncher. No public release has been verified.

@@ -1,6 +1,6 @@
 --- a/runtime/src/gs/gs.cpp
 +++ b/runtime/src/gs/gs.cpp
-@@ -792,13 +792,42 @@
+@@ -792,13 +792,54 @@
  
  }
  
@@ -15,8 +15,9 @@
 +    const auto attr = (s.prmodecont & 1u) ? s.prim : s.prmode;
 +    if ((attr & 0x130u) != 0x30u) return false; // textured, fogged, perspective STQ
 +    const Context &c = s.ctx[(attr >> 9) & 1u];
-+    // Restrict this to 128 x 128 four-bit cutouts. Long fence strips also span the viewport.
-+    if (((c.tex0 >> 20) & 63u) != PSMT4 || ((c.tex0 >> 26) & 255u) != 0x77u ||
++    // The trees and trackside cutouts use three sizes of four-bit textures.
++    const auto size = (c.tex0 >> 26) & 255u;
++    if (((c.tex0 >> 20) & 63u) != PSMT4 || (size != 0x77u && size != 0x67u && size != 0x88u) ||
 +        ((c.zbuf >> 24) & 7u) != 2u ||
 +        (c.zbuf & (1ull << 32)) || (c.test & 0x70fffu) != 0x5040du) return false;
 +    // Only the alpha-cutout pass (alpha > 64, Z >= destination, writable Z16/Z16S).
@@ -28,10 +29,21 @@
 +    const auto width = int((c.scissor >> 16) & 2047u) - int(c.scissor & 2047u) + 1;
 +    const auto height = int((c.scissor >> 48) & 2047u) - int((c.scissor >> 32) & 2047u) + 1;
 +    if (width <= 0 || height <= 0) return false;
-+    return (a.z | b.z | d.z) > 0xffffu || std::min({a.q, b.q, d.q}) <= 0.0f ||
++    const bool wrapped = (a.z | b.z | d.z) > 0xffffu;
++    const auto minq = std::min({a.q, b.q, d.q});
++    // Long fence strips can also span the viewport. Only reject 128x64 strips
++    // that cross the camera plane with invalid 16-bit depth.
++    if (size == 0x67u) return wrapped && minq < 0;
++    if (size == 0x88u) {
++        return (wrapped && minq < 0) || (std::max({a.q, b.q, d.q}) > 0.25f &&
++                span(a.x, b.x, d.x) > unsigned(width) * 16 &&
++                span(a.y, b.y, d.y) > unsigned(height) * 16);
++    }
++    return wrapped || minq <= 0.0f ||
 +           (std::max({a.q, b.q, d.q}) > 0.25f &&
 +            (span(a.x, b.x, d.x) > unsigned(width) * 16 || span(a.y, b.y, d.y) > unsigned(height) * 16));
 +}
++
 +
  // Inlined into the PACKED run (write_packed_run): as a call of its own it cost the ship about 0.15 ms of the drawing thread a frame.
  [[gnu::always_inline]] static inline void kick(bool draw) {
