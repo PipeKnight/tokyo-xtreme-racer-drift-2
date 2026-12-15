@@ -5,6 +5,7 @@ param(
     [switch]$TimeAttack,
     [switch]$FenceCamera,
     [switch]$WithSetup,
+    [switch]$VirtualWheel,
     [string]$SetupDirectory,
     [string]$ToolsDirectory,
     [ValidateRange(1,4)][int]$RenderScale = 1,
@@ -72,6 +73,11 @@ if ($WithSetup) {
     $options.WarningAction = 'Stop'
 }
 Write-Host "Fresh test profile: $session"
+if ($VirtualWheel) {
+    if ($TimeAttack -or $FenceCamera -or $ChaseCamera) { throw 'Run the virtual wheel route separately.' }
+    & (Join-Path $PSScriptRoot 'Test-VirtualWheel.ps1') -Options $options -Drive 8600 -Brake 8940 -End 9360
+    return
+}
 & (Join-Path $PSScriptRoot 'Run-Windows.ps1') @options
 $logs = @(Get-ChildItem -LiteralPath "$session/logs" -Filter '*.stderr.log' -File)
 if ($logs.Count -ne 1 -or !(Select-String -LiteralPath $logs[0].FullName -SimpleMatch "stopped after $($options.FrameLimit) frames" -Quiet)) {
