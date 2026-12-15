@@ -40,15 +40,29 @@ The control checks use SDL virtual devices, guest pad responses and a mock motor
 
 ## Repeatable capture
 
-After Prepare, run `.\scripts\Test-Route.ps1 -Disc $disc` with the same setup and tool directories. The script starts at frame zero in a fresh local profile and checks for a clean stop and capture files. Inspect the frames manually. The script sends guest buttons directly. A successful capture says nothing about physical pedals or force feedback.
+After Prepare, run `.\scripts\Test-Route.ps1 -Disc $disc` with the same setup and tool directories. The script starts at frame zero in a fresh profile and counts blocking EE compilations during play. It checks for a clean stop and capture files. By default the profile starts cold. Add `-WithSetup` to run setup in another fresh profile first. Check the setup log for warm-up coverage on your disc revision. Inspect the frames manually. The script sends guest buttons directly. A successful capture says nothing about physical pedals or force feedback.
+
+### Hakone visibility
+
+Use the default 1× scale and the same disc language you used for Prepare. Run both views in separate profiles.
+
+~~~powershell
+.\scripts\Test-Route.ps1 -Disc $disc
+.\scripts\Test-Route.ps1 -Disc $disc -ChaseCamera
+~~~
+
+At 1× each route calls `Check-Hakone.py` on seven 640 × 448 frames between 8320 and 8630. The thresholds apply to these daytime captures only. Review moving branches, signs, mirrors and the remainder of the run manually. To compare the original renderer, set `$env:PS2_TXRD2_FOLIAGE_GUARD = '0'` before a new process. Clear the override with `Remove-Item Env:PS2_TXRD2_FOLIAGE_GUARD` after comparison. The check should flag the original obstruction.
 
 ## Development checks on 15 December 2026
 
 Windows x64, NVIDIA RTX 4070, headless Vulkan, 1×. These checks cover the supplied disc variants only. Separate cold builds shared development tools and backend source on this PC. The disc inspector selected only the intended game across five local images.
 
 - Conquest reached name entry. Record Challenge loaded a Garaiya and ran the Hakone downhill time attack. Scripted acceleration moved the car and braking returned the speed display to zero. This route hits barriers and does not finish the run.
-- A 1,500-frame introduction left VU1 cold. The new 5,700-frame preparation route enters the Record Challenge showroom. An independent cold run and a second invocation succeeded. English and Russian programs were built in different runner slots. Both variants reached the Hakone downhill.
-- Open visibility issue on the delayed-throttle route. At frame 8320 the road is visible. Branches enter the forward view at 8350 and obscure most of the view at 8380. The road is visible again by 8550. The same obstruction appeared in the Russian build. Replaying from the same English checkpoint with the VU1 interpreter gave identical pixels at these four frames. The software renderer also showed the obstruction. Switching to the chase camera with Triangle at 8255 shifts the obstruction. The road is visible at 8380, partially covered at 8480 and obscured at 8630. Compare original behavior before changing geometry or culling.
+- Both English and Russian programs reached the Hakone downhill. In fresh profiles each blocked on EE translation 19 times, including 15 waits during the switch from the showroom to the stage (frames 7081 to 7246). Setup now drives the Garaiya to frame 9450 on a disposable card. The previous showroom-only manifest cannot satisfy the new warm-up.
+- A new Direct3D 12 setup on the English program published 19 EE libraries and eight VU libraries. A new Vulkan process using that cache reached frame 12090 with zero blocking EE translations. It loaded 38 vector programs and compiled ten more in the background. A second Vulkan process loaded all 48 with no new VU compilations or blocking EE translations. Both runs had identical bytes in all 12 captured frames. These counts do not measure frame pacing.
+- At low speed, distorted tree polygons obscured the road. This appeared in both languages and persisted under software rendering and VU1 interpretation. Tracing a visible pixel in frame 8376 identified a triangle over 3000 pixels tall on a 640 × 448 target. Switching views shifted the obstruction to later frames.
+- The Drift 2 launcher enables a workaround for fogged, alpha-tested, perspective-textured triangle strips using 128 × 128 indexed cutouts and writable 16-bit depth. It rejects suspect projections before rasterization and keeps the strip history intact. The test does not depend on frame number, track name or a texture address. This is a heuristic. Check other roads, close scenery and mirrors for false positives.
+- Fresh English chase and Russian forward views passed the seven visibility samples at 1×. Both retained the lane marking, sky and roadside fences. An earlier, broader filter removed sections of the fence. The check correctly rejected those captures.
 - Pending game checks include a timed finish, replay, career progress and a cold save reload.
 
 Setup and unattended captures now start up to two VU compiler jobs at normal priority. Raising the priority of a compiler wrapper after launch can leave its child processes at low priority. Interactive play keeps the backend defaults.

@@ -1,0 +1,46 @@
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -792,13 +792,42 @@
+ 
+ }
+ 
++// Drift 2 can submit roadside cutouts across the camera plane with wrapped
++// coordinates. Keep the workaround opt-in and advance strip history normally.
++static bool txrd2_overflow(const State &s) {
++    static const bool enabled = [] {
++        const char *v = std::getenv("PS2_TXRD2_FOLIAGE_GUARD");
++        return v && v[0] == '1' && !v[1];
++    }();
++    if (!enabled) return false;
++    const auto attr = (s.prmodecont & 1u) ? s.prim : s.prmode;
++    if ((attr & 0x130u) != 0x30u) return false; // textured, fogged, perspective STQ
++    const Context &c = s.ctx[(attr >> 9) & 1u];
++    // Restrict this to 128 x 128 four-bit cutouts. Long fence strips also span the viewport.
++    if (((c.tex0 >> 20) & 63u) != PSMT4 || ((c.tex0 >> 26) & 255u) != 0x77u ||
++        ((c.zbuf >> 24) & 7u) != 2u ||
++        (c.zbuf & (1ull << 32)) || (c.test & 0x70fffu) != 0x5040du) return false;
++    // Only the alpha-cutout pass (alpha > 64, Z >= destination, writable Z16/Z16S).
++    const auto &a = s.queue[0], &b = s.queue[1], &d = s.queue[2];
++    const auto span = [](unsigned x, unsigned y, unsigned z) {
++        return std::max({x, y, z}) - std::min({x, y, z});
++    };
++    // Compare against the guest viewport in 12.4 units before host scaling.
++    const auto width = int((c.scissor >> 16) & 2047u) - int(c.scissor & 2047u) + 1;
++    const auto height = int((c.scissor >> 48) & 2047u) - int((c.scissor >> 32) & 2047u) + 1;
++    if (width <= 0 || height <= 0) return false;
++    return (a.z | b.z | d.z) > 0xffffu || std::min({a.q, b.q, d.q}) <= 0.0f ||
++           (std::max({a.q, b.q, d.q}) > 0.25f &&
++            (span(a.x, b.x, d.x) > unsigned(width) * 16 || span(a.y, b.y, d.y) > unsigned(height) * 16));
++}
++
+ // Inlined into the PACKED run (write_packed_run): as a call of its own it cost the ship about 0.15 ms of the drawing thread a frame.
+ [[gnu::always_inline]] static inline void kick(bool draw) {
+     State &s = g_state;
+     const std::uint32_t prim = static_cast<std::uint32_t>(s.prim) & 7u;
+     const int needed = prim == 0 ? 1 : (prim == 1 || prim == 2 || prim == 6) ? 2 : prim == 7 ? 1 : 3;
+     if (s.count < needed) return;
+-    if (draw) {
++    if (draw && !(prim == 4 && txrd2_overflow(s))) {
+         if (!trace::any() || trace::draw(s, needed)) {
+             if (cpu_raster()) raster::draw(s, s.queue, needed);
+ #ifdef PS2_GPU

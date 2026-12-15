@@ -25,6 +25,9 @@ class StageTests(unittest.TestCase):
 
     def simulate(self, command, work, env, log, progress):
         self.assertEqual(env["PS2_THREADS"], "0")
+        self.assertEqual(command[command.index("--frames") + 1], "9450")
+        self.assertIn("8600:cross:800", command)
+        self.assertIn("9405:square:40", command)
         self.assertEqual(env["PS2_VU_LIVE_DRAIN"], "1")
         self.assertEqual(env["PS2_VU_LIVE_PRIORITY"], "normal")
         self.assertEqual(env["PS2_VU_LIVE_JOBS"], "2")
@@ -32,7 +35,7 @@ class StageTests(unittest.TestCase):
             (work / kind).mkdir()
             (work / kind / ("12345678-unit" + (".dll" if os.name == "nt" else ".so"))).write_bytes(b"exe")
         (work / "ee/12345678-whole-unit.mark").touch()
-        log.write_text("[boot] Opening\nstopped after 5700 frames\n")
+        log.write_text("[boot] Opening\nstopped after 9450 frames\n")
 
     def test_first_module_build_counts_as_progress_before_linking(self):
         src = self.root / "ee/work-1234/src"
@@ -51,7 +54,7 @@ class StageTests(unittest.TestCase):
                 self.assertEqual(command[command.index("--game-dir") + 1], str(work / "retry"))
                 self.assertTrue(list((work / "vu").glob("12345678-unit.*")))
                 self.assertFalse(list(self.root.glob(".easy-setup-*")))
-                log.write_text("[boot] Opening\nstopped after 5700 frames\n")
+                log.write_text("[boot] Opening\nstopped after 9450 frames\n")
                 return
             self.simulate(command, work, env, log, progress)
             raise subprocess.TimeoutExpired("runner", 1202)

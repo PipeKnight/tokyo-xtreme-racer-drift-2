@@ -117,7 +117,7 @@ def warm(args):
         return
 
     cache = args.cache
-    marker = cache / f".easy-setup-txrd2-record-v2-{args.version}"
+    marker = cache / f".easy-setup-txrd2-hakone-v3-{args.version}"
     recovery = cache / ".prefer-vulkan"
     if marker.is_file():
         files = marker.read_text(encoding="ascii").splitlines()
@@ -152,21 +152,24 @@ def warm(args):
             PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2",
             PS2_VU_LIVE_DRAIN="1",
             # Threaded headless runs call _Exit before the VU setup drain.
+            PS2_TXRD2_FOLIAGE_GUARD=os.environ.get("PS2_TXRD2_FOLIAGE_GUARD", "1"),
             PS2_LANGUAGE="1", PS2_THREADS="0", TEMP=directory, TMP=directory, TMPDIR=directory,
         )
 
         # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
-        limit = 5700
+        limit = 9450
         command = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
                    "--no-record", "--memcard", str(work / "temporary.ps2"),
-                   "--ntsc", "--frames", str(limit)]
+                   "--ntsc", "--rtc", "1700000000", "--frames", str(limit)]
         if getattr(args, "program", None):
             command.insert(1, str(args.program))
-        # Wait for Record Challenge to load a 3D car. The opening uses EE only.
+        # Enter Hakone to cover the separate race code loaded after the showroom.
         for press in ("500:start:15", "960:start:15", "1660:start:12", "2220:right:10",
                       "2500:cross:12", "2840:cross:12", "3230:cross:10", "3620:right:10",
                       "3790:right:10", "4100:cross:10", "4550:cross:10", "4940:cross:12",
-                      "5300:cross:12"):
+                      "5300:cross:12", "5760:cross:10", "6200:cross:12", "6590:left:10",
+                      "6780:left:10", "7030:cross:12", "7550:cross:12", "8050:cross:12",
+                      "8600:cross:800", "9405:square:40"):
             command.extend(("--press", press))
         suffix = ".dll" if os.name == "nt" else ".so"
         driver_fault = False

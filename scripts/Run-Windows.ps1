@@ -27,7 +27,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
 $backendRevision = '157e1781de61c1b338986a8f6350024838c048f1'
-$runnerRevision = 'txrd2-1'
+$runnerRevision = 'txrd2-3'
 $backend = Join-Path $setup "ps2-native-recomp-$backendRevision"
 $toolchain = if ($ToolsDirectory) { (Resolve-Path -LiteralPath $ToolsDirectory).Path } else { Join-Path $setup 'portable' }
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
@@ -94,13 +94,14 @@ try {
     & $environment -Quiet -Keep 'MSYSTEM', 'PS2_JOBS', 'PS2_GS', 'PS2_GPU_BACKEND', 'PS2_EE_LIVE_BG', 'PS2_LANGUAGE',
         'PS2_SCALE', 'PS2_INTERP_RANGE', 'PS2_TILE_THREAD', 'PS2_GPU_SUBMIT_THREAD', 'PS2_GPU_LOW_POWER', 'PS2_PAD_PROFILE',
         'PS2_WHEEL_FFB', 'PS2_WHEEL_FFB_INVERT', 'PS2_VU_LIVE_PRIORITY', 'PS2_VU_LIVE_JOBS',
-        'PS2_GS_NATIVE32', 'PS2_GS_NATIVE_TRIANGLES', 'PS2_GS_DECODE_SPRITE', 'PS2_GS_TILE_BOUNDS'
+        'PS2_TXRD2_FOLIAGE_GUARD', 'PS2_GS_NATIVE32', 'PS2_GS_NATIVE_TRIANGLES', 'PS2_GS_DECODE_SPRITE', 'PS2_GS_TILE_BOUNDS'
     $env:GIT_CEILING_DIRECTORIES = $setup
     $git = Join-Path $toolchain 'mingit/cmd/git.exe'
     foreach ($patchName in 'ps2-native-recomp-v0.0.5-windows-setup.patch',
         'ps2-native-recomp-vu1-setup-drain.patch', 'ps2-native-recomp-pad-pressure.patch',
         'ps2-native-recomp-racing-triggers.patch', 'ps2-native-recomp-wheel.patch',
-        'ps2-native-recomp-wheel2-feedback.patch', 'ps2-native-recomp-pad-menu-test.patch') {
+        'ps2-native-recomp-wheel2-feedback.patch', 'ps2-native-recomp-pad-menu-test.patch',
+        'ps2-native-recomp-txrd2-foliage.patch') {
         if ($Direct) { break }
         $patch = Join-Path $root "patches/$patchName"
         try {
@@ -183,6 +184,7 @@ try {
     }
     $env:PS2_EE_CXX = $compiler
     $env:PS2_EE_LIVE_REPEATED_INTERPRET = '1'
+    if ($null -eq $env:PS2_TXRD2_FOLIAGE_GUARD) { $env:PS2_TXRD2_FOLIAGE_GUARD = '1' }
     if (!$env:PS2_LANGUAGE) { $env:PS2_LANGUAGE = '1' }
     if ($RenderScale) { $env:PS2_SCALE = $RenderScale.ToString() }
     if ($ControllerLayout) { $env:PS2_PAD_PROFILE = $ControllerLayout }
