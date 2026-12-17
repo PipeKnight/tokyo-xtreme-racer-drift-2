@@ -49,7 +49,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
 $backendRevision = '157e1781de61c1b338986a8f6350024838c048f1'
-$runnerRevision = 'txrd2-22'
+$runnerRevision = 'txrd2-23'
 $backend = Join-Path $setup "ps2-native-recomp-$backendRevision"
 $toolchain = if ($ToolsDirectory) { (Resolve-Path -LiteralPath $ToolsDirectory).Path } else { Join-Path $setup 'portable' }
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
@@ -234,7 +234,7 @@ try {
         'ps2-native-recomp-wheel2-feedback.patch', 'ps2-native-recomp-pad-menu-test.patch',
         'ps2-native-recomp-pad-shoulders.patch',
         'ps2-native-recomp-virtual-trigger-range.patch',
-        'ps2-native-recomp-txrd2-foliage.patch', 'ps2-native-recomp-z-audio-stall.patch',
+        'ps2-native-recomp-txrd2-foliage.patch', 'ps2-native-recomp-txrd2-rails.patch', 'ps2-native-recomp-z-audio-stall.patch',
         'ps2-native-recomp-z-audio-start.patch',
         'ps2-native-recomp-z-audio-tempo.patch',
         'ps2-native-recomp-z-audio-video-start.patch',
@@ -270,6 +270,12 @@ try {
             $ErrorActionPreference = 'Continue'
             & (Get-TxrCommandPath $git) -C $backend apply --check --reverse --no-index $patch 2>$null
             $applied = $LASTEXITCODE -eq 0
+            # The rail patch includes the complete foliage guard and its strip hook.
+            if (!$applied -and $patchName -eq 'ps2-native-recomp-txrd2-foliage.patch') {
+                $rails = Join-Path $root 'patches/ps2-native-recomp-txrd2-rails.patch'
+                & (Get-TxrCommandPath $git) -C $backend apply --check --reverse --no-index $rails 2>$null
+                $applied = $LASTEXITCODE -eq 0
+            }
             # The compact display path extends three older GPU hunks. Check
             # the full successor and any remaining files before skipping them.
             if (!$applied -and $patchName -in @('ps2-native-recomp-z-render-extent.patch',

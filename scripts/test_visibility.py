@@ -22,6 +22,14 @@ class VisibilityTests(unittest.TestCase):
     def test_clear_road_and_fences(self):
         self.assertEqual(checker["inspect"](self.header + self.pixels), [])
 
+    def test_rail_start_keeps_existing_checks(self):
+        self.fill(220, 212, 410, 248, (95, 95, 95))
+        self.assertFalse(checker["inspect"](self.header + self.pixels, 8659, rail=True))
+        self.fill(220, 212, 295, 248, (45, 37, 29))
+        self.assertIn("rail across road", checker["inspect"](self.header + self.pixels, 8659, rail=True)[0])
+        self.fill(0, 0, 640, 75, (0, 0, 0))
+        self.assertEqual(len(checker["inspect"](self.header + self.pixels, 8659, rail=True)), 2)
+
     def test_impact_requires_visible_asphalt(self):
         for frame, (rect, _) in checker["IMPACT"].items():
             self.assertTrue(checker["inspect"](self.header + self.pixels, frame))

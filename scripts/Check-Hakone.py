@@ -34,7 +34,10 @@ def unpack(data):
     return scale, width, memoryview(data)[len(header):]
 
 
-def inspect(data, frame=None):
+RAIL_FRAMES = (8607, 8629, 8641, 8651, 8655, 8659, 8663, 8667, 8671, 8677, 8689)
+
+
+def inspect(data, frame=None, *, rail=False):
     scale, width, pixels = unpack(data)
     regions = REGIONS
     if frame in IMPACT:
@@ -50,6 +53,10 @@ def inspect(data, frame=None):
             "centre road": ((230, 196, 370, 230), 3800, lambda r, g, b: r > 68),
             "left road": ((56, 251, 171, 347), 9200, lambda r, g, b: r > 68),
         }
+    if rail:
+        # The input starts at 8477. The broken rail leaves 49-76% of this
+        # window clear on the three bad frames. Corrected samples exceed 87%.
+        regions = {**regions, "rail across road": ((220, 212, 410, 248), 5472, lambda r, g, b: r > 68)}
     failures = []
     for name, ((x0, y0, x1, y1), minimum, matches) in regions.items():
         count = 0
@@ -98,12 +105,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fence-camera", action="store_true")
     mode.add_argument("--opening", action="store_true")
+    mode.add_argument("--rail-start", action="store_true",
+                      help="Garaiya bumper view, Cross held for 190 frames from frame 8477")
     mode.add_argument("--saved-times", action="store_true")
     args = parser.parse_args()
     if args.saved_times:
         check_restart(args.frames)
         return 0
-    frames = FRAMES
+    frames = RAIL_FRAMES if args.rail_start else FRAMES
     if args.opening or args.fence_camera:
         frames = tuple(n for n in FRAMES if n not in IMPACT)
     if args.fence_camera:
@@ -112,7 +121,7 @@ def main():
     for frame in frames:
         path = args.frames / f"frame_{frame:05}.ppm"
         try:
-            issues = inspect(path.read_bytes(), frame)
+            issues = inspect(path.read_bytes(), frame, rail=args.rail_start)
         except (OSError, ValueError) as error:
             issues = [str(error)]
         if issues:
