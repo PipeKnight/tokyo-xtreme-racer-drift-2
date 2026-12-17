@@ -16,7 +16,8 @@
         }
       ],
       "check": {
-        "iso9660": "BUILD.TOC"
+        "iso9660": "BUILD.TOC",
+        "ids": ["SLUS-21394", "SLES-53900", "SLPM-66022", "LOADER.00"]
       }
     }
   ],
