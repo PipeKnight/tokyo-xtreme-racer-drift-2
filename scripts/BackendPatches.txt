@@ -11,6 +11,7 @@ ps2-native-recomp-pad-menu-test.patch
 ps2-native-recomp-pad-shoulders.patch
 ps2-native-recomp-virtual-trigger-range.patch
 ps2-native-recomp-txrd2-foliage.patch
+ps2-native-recomp-txrd2-rails.patch
 ps2-native-recomp-z-audio-stall.patch
 ps2-native-recomp-z-audio-start.patch
 ps2-native-recomp-z-audio-tempo.patch
