@@ -23,7 +23,8 @@
   ],
   "start": {
     "program": [
-      "TXRDrift2Recomp-Windows-x64.exe"
+      "TXRDrift2Recomp-Windows-x64.exe",
+      "TXRDrift2Recomp-Linux-x64.AppImage"
     ],
     "args": [
       "--disc",
@@ -37,7 +38,8 @@
   },
   "prepare": {
     "program": [
-      "TXRDrift2Recomp-Windows-x64.exe"
+      "TXRDrift2Recomp-Windows-x64.exe",
+      "TXRDrift2Recomp-Linux-x64.AppImage"
     ],
     "args": [
       "--prepare",
