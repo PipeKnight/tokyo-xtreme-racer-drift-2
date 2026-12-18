@@ -1,0 +1,47 @@
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -6003,2 +6003,40 @@
+ 
++#ifdef _WIN32
++// First presentation can block on desktop composition and driver setup.
++// Pay that cost before the guest clock and sound start. Never submit guest
++// geometry or alter field history while warming the swap chain.
++static void warm_low_spec_surface() {
++    if (os::env("PS2_NO_VU_THREAD") != "1" || os::env("PS2_WARM_SURFACE") == "0") return;
++    const auto start = std::chrono::steady_clock::now();
++    WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT;
++    wgpuSurfaceGetCurrentTexture(g_surface, &st);
++    if (!st.texture) return;
++    if (st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal ||
++        st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
++        WGPUTextureView view = wgpuTextureCreateView(st.texture, nullptr);
++        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(g_device, nullptr);
++        WGPURenderPassColorAttachment color = WGPU_RENDER_PASS_COLOR_ATTACHMENT_INIT;
++        color.view = view;
++        color.loadOp = WGPULoadOp_Clear;
++        color.storeOp = WGPUStoreOp_Store;
++        color.clearValue = WGPUColor{0.0, 0.0, 0.0, 1.0};
++        WGPURenderPassDescriptor rd = WGPU_RENDER_PASS_DESCRIPTOR_INIT;
++        rd.colorAttachmentCount = 1;
++        rd.colorAttachments = &color;
++        WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rd);
++        wgpuRenderPassEncoderEnd(pass);
++        wgpuRenderPassEncoderRelease(pass);
++        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, nullptr);
++        wgpuQueueSubmit(g_queue, 1, &cmd);
++        wgpuCommandBufferRelease(cmd);
++        wgpuCommandEncoderRelease(enc);
++        wgpuTextureViewRelease(view);
++        wgpuSurfacePresent(g_surface);
++        std::fprintf(stderr, "[gpu] Low Spec first present %.1f ms before gameplay\n",
++            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
++    }
++    wgpuTextureRelease(st.texture);
++}
++#endif
++
+ bool attach_surface(const SurfaceTarget &target) {
+@@ -6167,2 +6205,3 @@
+     if (g_blit && g_blit_group) prime_startup_uploads();
++    if (g_blit && g_blit_group) warm_low_spec_surface();
+ #endif

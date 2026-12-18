@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 BACKEND_REVISION = "157e1781de61c1b338986a8f6350024838c048f1"
-RUNNER_REVISION = "txrd2-24"
+RUNNER_REVISION = "txrd2-25"
 PREPARE_FIRST = "Run --prepare with this disc before using --direct."
 INSPECTOR = Path(__file__).with_name("Inspect-Disc.py")
 
@@ -105,7 +105,7 @@ def launch(args, disc, backend, identity, slot):
     temp = args.SetupDirectory / "temp"
     temp.mkdir(parents=True, exist_ok=True)
     cache = player / "cache" / BACKEND_REVISION / slot
-    allowed = {"PS2_GS", "PS2_GPU_BACKEND", "PS2_EE_LIVE_BG", "PS2_LANGUAGE", "PS2_SCALE",
+    allowed = {"PS2_WARM_SURFACE", "PS2_GS", "PS2_GPU_BACKEND", "PS2_EE_LIVE_BG", "PS2_LANGUAGE", "PS2_SCALE",
                "PS2_INTERP_RANGE", "PS2_TILE_THREAD", "PS2_GPU_SUBMIT_THREAD", "PS2_GPU_LOW_POWER",
                "PS2_PAD_PROFILE", "PS2_WHEEL_FFB", "PS2_WHEEL_FFB_INVERT", "PS2_VU_LIVE_PRIORITY",
                "PS2_VU_LIVE_JOBS", "PS2_GS_NATIVE32", "PS2_GS_NATIVE_TRIANGLES",

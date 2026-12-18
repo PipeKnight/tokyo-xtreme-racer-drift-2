@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 
 class LowSpecTests(unittest.TestCase):
-    def launch(self, scale, size=None, fullscreen=False, headless=False):
+    def launch(self, scale, size=None, fullscreen=False, headless=False, overrides=None):
         module = runpy.run_path(str(Path(__file__).with_name("Run-PreparedWindows.py")))
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
@@ -28,10 +28,16 @@ class LowSpecTests(unittest.TestCase):
                                    Headless=headless, Presentation="standard", ControllerLayout=None,
                                    NoSave=True, FrameLimit=0, Widescreen=False, WideCamera=False)
             identity = dict(serial="TEST-00000", version="1.00", video="NTSC")
-            with patch.dict(os.environ, {}, clear=True), patch("builtins.print"), patch.object(
+            with patch.dict(os.environ, overrides or {}, clear=True), patch("builtins.print"), patch.object(
                     subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
                 self.assertEqual(module["launch"](args, folder / "game.iso", folder, identity, slot), 0)
                 return run.call_args.kwargs["env"]
+
+    def test_surface_opt_out(self):
+        for mode in ("low-spec", "low-spec-single"):
+            env = self.launch(mode, overrides={"PS2_WARM_SURFACE": "0", "PS2_UNRELATED": "1"})
+            self.assertEqual(env["PS2_WARM_SURFACE"], "0")
+            self.assertNotIn("PS2_UNRELATED", env)
 
     def test_worker_budget(self):
         for scale in ("low-spec", "low-spec-single"):
