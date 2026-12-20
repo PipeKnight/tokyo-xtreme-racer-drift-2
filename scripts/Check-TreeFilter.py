@@ -8,7 +8,7 @@ def image(path):
     with path.open('rb') as f:
         assert f.readline().strip() == b'P6'
         w, h = map(int, f.readline().split())
-        assert (w, h) in ((640, 448), (1280, 896))
+        assert (w, h) in ((640, 448), (1280, 896), (2560, 1792))
         assert f.readline().strip() == b'255'
         data = f.read()
         assert len(data) == w * h * 3
@@ -40,6 +40,11 @@ def check(before, after):
         return {i: folder / f'frame_{i:05}.ppm' for i in
                 (8522, 8595, 8596, 8597, 8643, 8662, 8677, 8707, 8782, 8848)}
     a, b = samples(before), samples(after)
+    # Do not silently truncate the wider sample when comparing rows with zip().
+    width = image(a[8522])[0]
+    for path in (*a.values(), *b.values()):
+        if image(path)[0] != width:
+            raise ValueError(f"Capture scale differs at {path.name}")
     for label, fn in [('edges', lambda d: mean(map(energy, d.values()))), ('motion', motion)]:
         base, new = fn(a), fn(b)
         print(label, round(base, 3), round(new, 3))

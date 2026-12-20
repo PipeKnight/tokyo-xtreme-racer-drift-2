@@ -32,3 +32,19 @@ On Direct3D 12, average horizontal RGB differences in the tree regions fell from
 ### Rotated footprint follow-up
 
 The initial Y tap order was 1, 0, 3, 2. That favors a diagonal. The revised 1, 3, 0, 2 permutation balances both axes with the same four samples. On the ten pictures above, the motion score was 14.79 at native scale and 16.13 at 2×, down from 15.20 and 16.42 with the earlier filter. With Cross delayed to 8477 for 190 fields, the native motion scores were 22.43 unfiltered, 14.92 with the original grid and 14.47 with the revision. The sampled road, sky and HUD regions matched in all three trials. These checks cover one daylight course. Additional camera angles, night lighting and the exact player location still need verification.
+
+### Vulkan and 4× coverage
+
+Repeat the ten-picture test with all samples from the same internal scale.
+The checker now accepts 2560×1792 and rejects mixed scales. Native Vulkan
+reproduced the Direct3D motion scores of 21.982 and 14.786. At 4× on
+Direct3D 12 the score moved from 20.990 to 20.211. The road, sky and
+speed readout still matched in every sampled row on both backends.
+
+For timing, disable captures and full hitch tracing, keep the 4× tile and
+submission workers enabled, and hold Cross for 340 fields. In 900 fields
+the filtered runs reached 52.00 and 59.94 Hz against 59.06 and 59.73 Hz
+without filtering. In a second group of 1120 fields with the order reversed,
+filtered runs reached 59.97 and 60.00 Hz and controls reached 59.95 and
+59.97 Hz. At native Vulkan the corresponding rates were 59.98 and 59.96 Hz.
+The slower first sample did not repeat. Do not extrapolate to other courses.
