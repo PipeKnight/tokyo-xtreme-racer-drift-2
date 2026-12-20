@@ -1,8 +1,14 @@
 # Tokyo Xtreme Racer Drift 2
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.15/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.15/TXRDrift2Recomp-v0.1.15-Windows-x64.zip) · [v0.1.15 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.15)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.16/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.16/TXRDrift2Recomp-v0.1.16-Windows-x64.zip) · [v0.1.16 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.16)
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
+
+## Changes in v0.1.16
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.16)
+
+Choose 6× Ultra or 8× Extreme for higher internal resolution. The new road and mip filtering options help tune texture detail at a distance. The renderer checks GPU limits, warms up shaders and can return to 1× if a high scale fails. Windows setup also checks and repairs cached launcher files. Adjusted tree filtering to reduce flicker in the Hakone canopy. The change was checked in motion at multiple scales.
 
 ## Changes in v0.1.15
 
