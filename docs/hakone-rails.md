@@ -20,3 +20,11 @@ Draw 7787 on GS frame 8657 used a 128 by 32 indexed rail texture. The strip endp
 Before the change the check failed on pictures 8659, 8667 and 8677. The test counts pixels above a brightness threshold in the road window. It also checks the sky, yellow line and both fences. The road window passed at 87% or more on all eleven sampled pictures after the change. The gate is 80%. All three runs passed on Intel UHD 770 with Direct3D 12, twice at 640 by 448 with the widescreen flag on and off, and once at 1280 by 896 with it on.
 
 This is a guard for the measured texture and projection pattern. Other tracks, cars and viewpoints can have different geometry. Keep this rule gated to Drift 2.
+
+## Foliage sampling, 20 December 2026
+
+The square 128 and 256 pixel four-bit cutouts at the start of daytime Hakone show strong stripes and shimmer when the camera moves. The new GPU filter estimates the area of texture covered by a pixel from perspective coordinates. Where that footprint exceeds 1.25 texels, it uses four rotated bilinear samples before testing alpha. The extent is capped at five texels. This leaves the geometry guard independent and excludes the rectangular rail textures. Some overhead cables share the cutout pass and can also look smoother.
+
+Load the same bumper view at 8447. Hold Cross at 8455 for 340 fields. Save PPM captures at 8522, 8595–8597, 8643, 8662, 8677, 8707, 8782 and 8848 with and without the canopy patch. Use identical lighting and camera settings. Run `python scripts/Check-TreeFilter.py before after` separately at each scale. Review the moving foliage visually too. Less variation alone could also indicate excessive blur.
+
+On Direct3D 12, average horizontal RGB differences in the tree regions fell from 17.91 to 13.34 at 1× and 12.78 to 10.64 at 2×. Differences between successive frames in the right bank fell from 21.98 to 15.20 and 19.62 to 16.42 respectively. The sampled road, clear sky and speed readout stayed byte-identical. Two native runs with four logical processors available reached 59.94 and 59.89 Hz with the shader, versus 59.89 twice before. This covers one 510-field segment. Other tracks and the exact location reported by the player remain unverified.

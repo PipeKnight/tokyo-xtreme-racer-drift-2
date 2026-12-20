@@ -1,0 +1,52 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -1200,6 +1200,14 @@
+     return true;
+ }
+ 
++// Drift 2's fogged PSMT4 cutouts have no mip chain. Restrict the
++// footprint to the square, depth-writing foliage pass, excluding rail atlases.
++fn canopy(s: Setup) -> bool {
++    return s.tpsm == PSMT4 && s.tw == s.th && (s.tw == 7u || s.tw == 8u) &&
++        has(s, F_TME) && has(s, F_FGE) && has(s, F_ATE) && !has(s, F_FST) &&
++        !has(s, F_ZMSK) && mode(s, 0u, 3u) == 6u && s.aref == 64u;
++}
++
+ // Compute the major axis of the local texel footprint from the STQ Jacobian.
+ // A region clamp is enforced on each bilinear tap by texel_x/texel_y.
+ // A region repeat is a tile only when the mask is contiguous and the origin aligned.
+@@ -1212,6 +1220,16 @@
+ fn af_axis(s: Setup, t: vec4<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>,
+            dx: vec2<f32>, dy: vec2<f32>) -> vec2<f32> {
+     let zero = vec2<f32>(0.0);
++    let leaves = canopy(s);
++    if (leaves && t.z > 0.000001) {
++        let uv0 = t.xy / t.z;
++        let unit = f32(1u << s.tw) / (t.z * f32(SCALE));
++        let e1 = (b.xy - a.xy - uv0 * (b.z - a.z)) * unit;
++        let e2 = (c.xy - a.xy - uv0 * (c.z - a.z)) * unit;
++        let extent = abs(e1 * dx.x + e2 * dx.y) + abs(e1 * dy.x + e2 * dy.y);
++        if (max(extent.x, extent.y) > 1.25) { return min(extent, vec2<f32>(5.0)); }
++        return zero;
++    }
+     if (AF_TAPS == 0u || !has(s, F_TME) || has(s, F_FST) || upscaled_source || has(s, F_ABE) ||
+         s.tbp == s.fbp || abs(t.z) < 0.000001 || (a.z == b.z && a.z == c.z) ||
+         s.tw < 5u || s.th < 5u || !af_region(mode(s, 24u, 2u), s.minu, s.maxu, 1u << s.tw) ||
+@@ -1311,12 +1329,15 @@
+                     lv = nv * f32(1u << l.th);
+                 }
+             }
+-            let count = select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0)));
++            let leaf = canopy(s) && any(axis != vec2<f32>(0.0));
++            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), 4u, leaf);
+             if (count > 1u) { l.flags = l.flags | F_BILINEAR; }
+             var c = 0u;
+             for (var tap = 0u; tap < count; tap++) {
+                 let fraction = (f32(tap) + 0.5) / f32(count) - 0.5;
+-                let delta = axis * (fraction / f32(1u << n));
++                // Rotated four-point grid. Average RGBA before the original alpha test.
++                let offset = select(vec2<f32>(fraction), vec2<f32>(fraction, f32((tap * 3u + 1u) & 3u) * 0.25 - 0.375), leaf);
++                let delta = axis * offset / f32(1u << n);
+                 let texel = sample(l, lu + delta.x, lv + delta.y, k);
+                 c = select(texel, blend_levels(c, texel, 1.0 / f32(tap + 1u)), tap > 0u);
+             }

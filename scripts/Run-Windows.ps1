@@ -270,7 +270,8 @@ try {
         'ps2-native-recomp-z-zzzzzzz-mipmap-warmup.patch',
         'ps2-native-recomp-z-zzzzzzzz-warm-surface.patch',
         'ps2-native-recomp-z-zzzzzzzzzz-presentation-audio.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzz-axis.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzz-axis.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzz-canopy.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
