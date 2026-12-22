@@ -1,8 +1,14 @@
 # Tokyo Xtreme Racer Drift 2
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.16/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.16/TXRDrift2Recomp-v0.1.16-Windows-x64.zip) · [v0.1.16 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.16)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.17/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.17/TXRDrift2Recomp-v0.1.17-Windows-x64.zip) · [v0.1.17 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.17)
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
+
+## Changes in v0.1.17
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.17)
+
+Easy Setup now prepares opening and Hakone code for SLUS-21394 revision 1.01 as well as 1.00. The extra setup path was tested with a simulated 1.01 identifier. Local driving checks used 1.00. At standard fixed scales, startup prepares the other 1× through 4× shader sets before racing. This can take longer to launch. On Hiroshima the first switch to 3× no longer interrupted audio in the test. Other course loads can still compile new code.
 
 ## Changes in v0.1.16
 
