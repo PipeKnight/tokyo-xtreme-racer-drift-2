@@ -40,6 +40,22 @@ class StageTests(unittest.TestCase):
         (work / "ee/12345678-whole-unit.mark").touch()
         log.write_text("[boot] Opening\nstopped after 9450 frames\n")
 
+    def test_revision_101_gets_its_own_warmup_and_reuses_it(self):
+        with patch.object(stage, "run_bounded", side_effect=self.simulate) as run:
+            self.args.version = "1.01"
+            stage.warm(self.args)
+            stage.warm(self.args)
+            self.assertEqual(run.call_count, 1)
+            self.assertTrue((self.root / ".easy-setup-txrd2-hakone-v3-1.01").is_file())
+            self.args.version = "1.00"
+            stage.warm(self.args)
+            self.assertEqual(run.call_count, 2)
+            self.args.version = "1.02"
+            stage.warm(self.args)
+            self.args.serial, self.args.version = "SLUS-20831", "1.01"
+            stage.warm(self.args)
+            self.assertEqual(run.call_count, 2)
+
     def test_interrupted_repair_invalidates_marker_and_preserves_card(self):
         card = self.root / "player.ps2"
         card.write_bytes(b"untouched")

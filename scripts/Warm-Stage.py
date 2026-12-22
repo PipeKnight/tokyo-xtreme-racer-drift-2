@@ -113,7 +113,7 @@ def run_bounded(command, work, env, log, progress=False):
 
 
 def warm(args):
-    if (args.serial, args.version) != ("SLUS-21394", "1.00"):
+    if args.serial != "SLUS-21394" or args.version not in ("1.00", "1.01"):
         return
 
     cache = args.cache

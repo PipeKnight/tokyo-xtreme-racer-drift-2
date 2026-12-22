@@ -48,3 +48,33 @@ without filtering. In a second group of 1120 fields with the order reversed,
 filtered runs reached 59.97 and 60.00 Hz and controls reached 59.95 and
 59.97 Hz. At native Vulkan the corresponding rates were 59.98 and 59.96 Hz.
 The slower first sample did not repeat. Do not extrapolate to other courses.
+
+## 22 December 2026 · additional daylight starts
+
+Use Record Challenge, Time Attack, downhill, fine weather, daytime, no ghost,
+automatic Garaiya. Replay the same acceleration from frame 10100 on
+Hiroshima and Haruna. Sample 10140 through 10320 every 20 fields and
+10500 as a separate control. Compare the embedded shader source with
+canopy() disabled and enabled by override on D3D12. Mean absolute RGB
+differences across the first ten frames include normal camera motion.
+
+| Course | Scale | Left trees before / after | Right trees before / after |
+|---|---|---|---|
+| Hiroshima | 1× | 10.112 / 10.135 | 21.289 / 21.176 |
+| Hiroshima | 2× | 9.930 / 9.951 | 21.022 / 21.018 |
+| Haruna | 1× | 16.338 / 15.992 | 10.262 / 10.087 |
+| Haruna | 2× | 16.148 / 16.129 | 9.846 / 9.826 |
+
+Regions at 640×448 are (0,98,161,116) and (493,143,147,75) as x,y,w,h.
+The road at (205,321,200,94) was identical. Background foliage behind
+the translucent HUD also changed. The improvement on Hiroshima is mixed.
+These checks do not prove that every tree atlas renders correctly.
+
+With the same Hiroshima checkpoint, request 1× → 3× → 1× → 3× at
+120-picture intervals. With PS2_PREWARM_STANDARD=0 the first 3× build
+took 2385 ms and the queue ran dry for 2.20 s. With prewarming enabled
+all three changes reused programs, the queue never ran dry and all four
+sampled pictures matched. Low Spec, Auto and external shaders are excluded.
+New courses may still compile VU code. Revision 1.01 is eligible for the
+same optional opening rehearsal. Its cache selection and reuse passed
+fixture tests. Gameplay here used the 1.00 disc.

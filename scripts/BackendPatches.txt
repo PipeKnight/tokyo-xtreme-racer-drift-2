@@ -49,3 +49,4 @@ ps2-native-recomp-z-zzzzzzzz-warm-surface.patch
 ps2-native-recomp-z-zzzzzzzzzz-presentation-audio.patch
 ps2-native-recomp-z-zzzzzzzzzzz-axis.patch
 ps2-native-recomp-z-zzzzzzzzzzzz-canopy.patch
+ps2-native-recomp-z-zzzzzzzzzzzz-scale-cache.patch
