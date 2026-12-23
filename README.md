@@ -1,8 +1,14 @@
 # Tokyo Xtreme Racer Drift 2
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.20/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.20/TXRDrift2Recomp-v0.1.20-Windows-x64.zip) · [v0.1.20 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.20)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.21/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.21/TXRDrift2Recomp-v0.1.21-Windows-x64.zip) · [v0.1.21 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.21)
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
+
+## Changes in v0.1.21
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.21)
+
+The foliage filter now uses a slightly wider sampling area and a smoother transition at leaf edges. On Hakone, the same moving-camera sequence showed 16% fewer large brightness reversals at 1× and 13% fewer at 2× compared with v0.1.20. The road and HUD control regions were unchanged. Fine branches may look softer. Some shimmer remains, and results vary by course. [Test details](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/blob/v0.1.21/docs/hakone-rails.md)
 
 ## Changes in v0.1.20
 
