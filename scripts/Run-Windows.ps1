@@ -286,7 +286,8 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzz-canopy.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzz-reduce-aa.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-grid.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-coverage.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-coverage.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-canopy-transition.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.

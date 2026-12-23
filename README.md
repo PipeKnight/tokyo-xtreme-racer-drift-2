@@ -6,7 +6,7 @@ Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp
 
 ## Unreleased
 
-The foliage filter now blends partly covered leaf edges against the scene at a distance. Depth writes still follow the original alpha threshold. In a 16-frame Hakone sample, large brightness reversals in a tree region fell from 2,014 to 1,241 at 1× and from 15,724 to 12,382 at 2× versus v0.1.19. Leaf edges look slightly softer. Other routes showed smaller changes, and some flicker remains.
+The tree filter now uses a consistent sampling pattern as the camera moves, with smoother transitions on thin branches. In 16 Hakone frames, large brightness reversals in a tree region fell from 2,014 to 1,026 at 1× and from 15,724 to 11,028 at 2× compared with v0.1.19. Leaf edges look slightly softer. Haruna and Hiroshima showed smaller improvements. Some shimmer remains.
 
 ## Changes in v0.1.19
 

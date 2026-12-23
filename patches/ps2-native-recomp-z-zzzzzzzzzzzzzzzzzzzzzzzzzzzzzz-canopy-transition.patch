@@ -1,0 +1,57 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -1227,7 +1227,10 @@
+         let e1 = (b.xy - a.xy - uv0 * (b.z - a.z)) * unit;
+         let e2 = (c.xy - a.xy - uv0 * (c.z - a.z)) * unit;
+         let extent = abs(e1 * dx.x + e2 * dx.y) + abs(e1 * dy.x + e2 * dy.y);
+-        if (max(extent.x, extent.y) > 1.0) { return min(extent * 1.42, vec2<f32>(8.0)); }
++        let size = max(extent.x, extent.y);
++        if (size > 0.25) {
++            return min(extent * 1.57, vec2<f32>(8.0)) * smoothstep(0.25, 1.10, size);
++        }
+         return zero;
+     }
+     if (AF_TAPS == 0u || !has(s, F_TME) || has(s, F_FST) || upscaled_source || has(s, F_ABE) ||
+@@ -1330,15 +1333,15 @@
+                 }
+             }
+             let leaf = canopy(s) && any(axis != vec2<f32>(0.0));
+-            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), select(4u, 8u, max(axis.x, axis.y) > 2.5), leaf);
++            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), 8u, leaf);
+             if (count > 1u) { l.flags = l.flags | F_BILINEAR; }
+             var c = 0u;
+             for (var tap = 0u; tap < count; tap++) {
+                 let fraction = (f32(tap) + 0.5) / f32(count) - 0.5;
+-                // Rotated grid. Packed Y indices 1,3,0,2 cancel XY correlation before alpha testing.
+-                let four_y = f32((0x8du >> (tap * 2u)) & 3u) * 0.25 - 0.375;
++                // Keep one sample pattern over the full distance range so
++                // a moving leaf cannot flip between different grids.
+                 let eight_y = (f32((tap * 3u + 1u) & 7u) + 0.5) * 0.125 - 0.5;
+-                let offset = select(vec2<f32>(fraction), vec2<f32>(fraction, select(four_y, eight_y, count == 8u)), leaf);
++                let offset = select(vec2<f32>(fraction), vec2<f32>(fraction, eight_y), leaf);
+                 let delta = axis * offset / f32(1u << n);
+                 let texel = sample(l, lu + delta.x, lv + delta.y, k);
+                 c = select(texel, blend_levels(c, texel, 1.0 / f32(tap + 1u)), tap > 0u);
+@@ -1399,9 +1402,9 @@
+         b = (f * b + (255 - f) * fb) >> 8u;
+     }
+ 
+-    // Anti-alias minified cutout edges. Keep the guest depth threshold.
++    // Blend leaf edges as the footprint approaches one texel. Keep the guest depth threshold.
+     let foliage_edge = canopy(s) && any(axis != vec2<f32>(0.0)) && mode(s, 4u, 2u) == 0u &&
+-        a > 32 && a < 96;
++        a > 16 && a < 112;
+     var write_fb = true;
+     var write_z = !has(s, F_ZMSK);
+     var write_alpha = true;
+@@ -1511,8 +1514,8 @@
+             if (!have_dst) { dst = read_frame(s, fl, k); }
+             let under = vec3<i32>(i32(dst & 255u), i32((dst >> 8u) & 255u), i32((dst >> 16u) & 255u));
+             let fg = vec3<i32>(r, g, b);
+-            let coverage = a - 32;
+-            let rgb = (under * (64 - coverage) + fg * coverage + vec3<i32>(32)) / 64;
++            let coverage = a - 16;
++            let rgb = (under * (96 - coverage) + fg * coverage + vec3<i32>(48)) / 96;
+             r = rgb.x;
+             g = rgb.y;
+             b = rgb.z;
