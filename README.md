@@ -1,8 +1,14 @@
 # Tokyo Xtreme Racer Drift 2
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.18/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.18/TXRDrift2Recomp-v0.1.18-Windows-x64.zip) · [v0.1.18 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.18)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.19/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v0.1.19/TXRDrift2Recomp-v0.1.19-Windows-x64.zip) · [v0.1.19 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.19)
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
+
+## Changes in v0.1.19
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.19)
+
+The runtime now handles common linear transfers and repeated row fills more efficiently. New optional audio diagnostics distinguish inactive voices from voices running at zero register volume. These changes do not guarantee higher frame rates. The standalone Windows disc picker now remembers fullscreen or windowed mode and the race camera, 16:9 request or original 4:3 setting. A standalone play launch with --disc uses these preferences, initially fullscreen with a wide race camera. Explicit display flags override the defaults. Managed and direct launches keep their own settings. The foliage filter uses more samples on distant leaves. In a short Hakone replay, frame-to-frame variation in one tree region fell by 14% at 1x and 7% at 2x. Some shimmer can remain.
 
 ## Changes in v0.1.18
 
