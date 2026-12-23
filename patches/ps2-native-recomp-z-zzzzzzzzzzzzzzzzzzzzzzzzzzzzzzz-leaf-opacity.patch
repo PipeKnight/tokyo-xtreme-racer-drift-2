@@ -1,0 +1,31 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -1229,7 +1229,7 @@
+         let extent = abs(e1 * dx.x + e2 * dx.y) + abs(e1 * dy.x + e2 * dy.y);
+         let size = max(extent.x, extent.y);
+         if (size > 0.25) {
+-            return min(extent * 1.57, vec2<f32>(8.0)) * smoothstep(0.25, 1.10, size);
++            return min(extent * 1.80, vec2<f32>(8.0)) * smoothstep(0.25, 1.10, size);
+         }
+         return zero;
+     }
+@@ -1404,7 +1404,7 @@
+ 
+     // Blend leaf edges as the footprint approaches one texel. Keep the guest depth threshold.
+     let foliage_edge = canopy(s) && any(axis != vec2<f32>(0.0)) && mode(s, 4u, 2u) == 0u &&
+-        a > 16 && a < 112;
++        a > 0 && a < 128;
+     var write_fb = true;
+     var write_z = !has(s, F_ZMSK);
+     var write_alpha = true;
+@@ -1514,8 +1514,8 @@
+             if (!have_dst) { dst = read_frame(s, fl, k); }
+             let under = vec3<i32>(i32(dst & 255u), i32((dst >> 8u) & 255u), i32((dst >> 16u) & 255u));
+             let fg = vec3<i32>(r, g, b);
+-            let coverage = a - 16;
+-            let rgb = (under * (96 - coverage) + fg * coverage + vec3<i32>(48)) / 96;
++            let coverage = a;
++            let rgb = (under * (128 - coverage) + fg * coverage + vec3<i32>(64)) / 128;
+             r = rgb.x;
+             g = rgb.y;
+             b = rgb.z;
