@@ -4,6 +4,10 @@
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
 
+## Unreleased
+
+The foliage filter now blends partly covered leaf edges against the scene at a distance. Depth writes still follow the original alpha threshold. In a 16-frame Hakone sample, large brightness reversals in a tree region fell from 2,014 to 1,241 at 1× and from 15,724 to 12,382 at 2× versus v0.1.19. Leaf edges look slightly softer. Other routes showed smaller changes, and some flicker remains.
+
 ## Changes in v0.1.19
 
 [Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v0.1.19)

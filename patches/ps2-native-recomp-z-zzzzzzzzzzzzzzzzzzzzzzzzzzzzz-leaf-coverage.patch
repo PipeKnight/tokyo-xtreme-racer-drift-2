@@ -1,0 +1,41 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -1399,6 +1399,9 @@
+         b = (f * b + (255 - f) * fb) >> 8u;
+     }
+ 
++    // Anti-alias minified cutout edges. Keep the guest depth threshold.
++    let foliage_edge = canopy(s) && any(axis != vec2<f32>(0.0)) && mode(s, 4u, 2u) == 0u &&
++        a > 32 && a < 96;
+     var write_fb = true;
+     var write_z = !has(s, F_ZMSK);
+     var write_alpha = true;
+@@ -1431,7 +1434,10 @@
+                 ok = av != s.aref;
+             }
+         }
+-        if (!ok) {
++        if (!ok && foliage_edge) {
++            write_z = false;
++            write_alpha = false;
++        } else if (!ok) {
+             switch mode(s, 4u, 2u) {
+                 case 0u {
+                     return;
+@@ -1500,6 +1506,16 @@
+             r = r & 0xFF;
+             g = g & 0xFF;
+             b = b & 0xFF;
++        }
++        if (foliage_edge) {
++            if (!have_dst) { dst = read_frame(s, fl, k); }
++            let under = vec3<i32>(i32(dst & 255u), i32((dst >> 8u) & 255u), i32((dst >> 16u) & 255u));
++            let fg = vec3<i32>(r, g, b);
++            let coverage = a - 32;
++            let rgb = (under * (64 - coverage) + fg * coverage + vec3<i32>(32)) / 64;
++            r = rgb.x;
++            g = rgb.y;
++            b = rgb.z;
+         }
+         var out_a = u32(a & 0xFF);
+         if (has(s, F_FBA)) {
