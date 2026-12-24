@@ -35,7 +35,24 @@ def motion(paths):
                 for row, other in zip(x, y) for a, b in zip(row, other))
 
 
-def check(before, after):
+def reversals(folder, width):
+    # Opposite jumps of more than 40 levels (geometric mean) in a
+    # moving canopy. Work in integer RGB sums to avoid rounding.
+    frames = []
+    count = 0
+    for field in range(8590, 8606):
+        path = folder / f'frame_{field:05}.ppm'
+        if image(path)[0] != width:
+            raise ValueError(f"Capture scale differs at {path.name}")
+        frame = b''.join(rows(path, (460, 137, 572, 192)))
+        frames.append([r + g + b for r, g, b in zip(frame[::3], frame[1::3], frame[2::3])])
+        if len(frames) == 3:
+            count += sum((b - a) * (c - b) < -1600 * 9 for a, b, c in zip(*frames))
+            frames.pop(0)
+    return count
+
+
+def check(before, after, sequence=False):
     def samples(folder):
         return {i: folder / f'frame_{i:05}.ppm' for i in
                 (8522, 8595, 8596, 8597, 8643, 8662, 8677, 8707, 8782, 8848)}
@@ -45,6 +62,10 @@ def check(before, after):
     for path in (*a.values(), *b.values()):
         if image(path)[0] != width:
             raise ValueError(f"Capture scale differs at {path.name}")
+    if sequence:
+        old, new = reversals(before, width), reversals(after, width)
+        print('brightness reversals', old, new)
+        assert new < old
     for label, fn in [('edges', lambda d: mean(map(energy, d.values()))), ('motion', motion)]:
         base, new = fn(a), fn(b)
         print(label, round(base, 3), round(new, 3))
@@ -61,4 +82,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
+    parser.add_argument('--sequence', action='store_true', help='also check every field from 8590 to 8605')
     check(**vars(parser.parse_args()))

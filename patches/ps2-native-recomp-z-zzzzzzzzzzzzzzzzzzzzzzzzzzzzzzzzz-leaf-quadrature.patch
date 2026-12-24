@@ -1,0 +1,31 @@
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -1229,7 +1229,7 @@
+         let extent = abs(e1 * dx.x + e2 * dx.y) + abs(e1 * dy.x + e2 * dy.y);
+         let size = max(extent.x, extent.y);
+         if (size > 0.25) {
+-            return min(extent * 1.80, vec2<f32>(8.0)) * smoothstep(0.25, 1.10, size);
++            return min(extent * 2.3, vec2<f32>(8.0)) * smoothstep(0.25, 0.85, size);
+         }
+         return zero;
+     }
+@@ -1333,15 +1333,16 @@
+                 }
+             }
+             let leaf = canopy(s) && any(axis != vec2<f32>(0.0));
+-            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), 8u, leaf);
++            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), 16u, leaf);
+             if (count > 1u) { l.flags = l.flags | F_BILINEAR; }
+             var c = 0u;
+             for (var tap = 0u; tap < count; tap++) {
+                 let fraction = (f32(tap) + 0.5) / f32(count) - 0.5;
+                 // Keep one sample pattern over the full distance range so
+                 // a moving leaf cannot flip between different grids.
+-                let eight_y = (f32((tap * 3u + 1u) & 7u) + 0.5) * 0.125 - 0.5;
+-                let offset = select(vec2<f32>(fraction), vec2<f32>(fraction, eight_y), leaf);
++                let pxy = vec2<f32>(f32(tap % 4u), f32(tap / 4u));
++                let xy = (pxy + vec2<f32>(0.5)) / 4.0 - vec2<f32>(0.5);
++                let offset = select(vec2<f32>(fraction), xy, leaf);
+                 let delta = axis * offset / f32(1u << n);
+                 let texel = sample(l, lu + delta.x, lv + delta.y, k);
+                 c = select(texel, blend_levels(c, texel, 1.0 / f32(tap + 1u)), tap > 0u);

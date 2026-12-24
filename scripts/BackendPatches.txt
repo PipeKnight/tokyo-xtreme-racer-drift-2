@@ -66,3 +66,5 @@ ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-grid.patch
 ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-coverage.patch
 ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-canopy-transition.patch
 ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-opacity.patch
+ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-quadrature.patch
+ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-audio-pace.patch
