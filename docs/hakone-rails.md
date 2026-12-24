@@ -84,3 +84,9 @@ fixture tests. Gameplay here used the 1.00 disc.
 The current filter uses the entire 0–128 console alpha range for partial coverage on the recognized cutout pass. The footprint multiplier increases from 1.57 to 1.80. The sample count, depth test and alpha write policy stay the same. Fine branches are slightly softer.
 
 Compare stock v0.1.20 to the patched shader at fields 8590–8605. In the 112 by 55 region at (460, 137), count a brightness reversal when consecutive differences of the mean RGB value have a product below −1600. Scale the box along with internal resolution. Counts fell from 1026 to 865 at 1× and 11028 to 9636 at 2×. The road, sky and speed controls in Check-TreeFilter.py matched. The change was smaller on Haruna and mixed on Hiroshima. This metric does not cover missing branches or entire trees disappearing.
+
+## Temporal check on 24 December
+
+The cutout filter now uses a fixed 4 by 4 grid instead of eight staggered samples. It starts covering the full footprint at 0.85 texels and caps each axis at eight texels. The depth test and alpha write policy are unchanged. Extra texture reads can cost more on older GPUs.
+
+Run scripts/Check-TreeFilter.py BEFORE AFTER --sequence on two matched Hakone capture folders. Include fields 8522, 8590 through 8605, 8643, 8662, 8677, 8707, 8782 and 8848. Use the same scale, camera and sharpness setting. On the SDL Low Spec path, large brightness reversals fell from 865 to 645 at 1× and 9614 to 9126 at 2×. The road, sky and speed readout samples matched. These are counts within one moving patch. Some shimmer remains. On Haruna and Hiroshima the changes in the wider roadside samples were smaller and sometimes neutral. The asphalt controls matched at both scales.

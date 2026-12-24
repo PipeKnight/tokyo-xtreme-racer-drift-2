@@ -51,7 +51,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
 $backendRevision = '157e1781de61c1b338986a8f6350024838c048f1'
-$runnerRevision = 'txrd2-30'
+$runnerRevision = 'txrd2-31'
 $backend = Join-Path $setup "ps2-native-recomp-$backendRevision"
 $toolchain = if ($ToolsDirectory) { (Resolve-Path -LiteralPath $ToolsDirectory).Path } else { Join-Path $setup 'portable' }
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
@@ -288,7 +288,8 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-grid.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-coverage.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-canopy-transition.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-opacity.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-opacity.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-quadrature.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
