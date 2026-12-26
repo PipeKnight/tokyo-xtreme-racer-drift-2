@@ -69,3 +69,4 @@ ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-opacity.patch
 ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-leaf-quadrature.patch
 ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-audio-pace.patch
 ps2-native-recomp-zz-card-snapshot.patch
+ps2-native-recomp-zz-vu0-sums.patch
