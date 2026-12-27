@@ -241,6 +241,8 @@ def launch(args, disc, backend, identity, slot):
         env["PS2_PAD_PROFILE"] = args.ControllerLayout
     # button layouts of controllers that SDL does not know
     env.setdefault("PS2_PAD_LIST", str(Path(__file__).resolve().parents[1] / "third_party/gamecontrollerdb/gamecontrollerdb.txt"))
+    # this game does not pause by itself when its controller is lost, so it sees no empty port and need not set the controller up again
+    env.setdefault("PS2_PAD_EMPTY", "0")
     if not args.Headless and presentation == "sdl" and getattr(args, "VSync", "auto") != "auto":
         env["SDL_RENDER_VSYNC"] = "1" if args.VSync == "on" else "0"
     if not args.Headless and args.RenderScale in ("3", "4", "6", "8"):

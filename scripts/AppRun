@@ -201,6 +201,8 @@ fi
 if [[ -n "$controller" ]]; then export PS2_PAD_PROFILE="$controller"; fi
 # button layouts of controllers that SDL does not know
 export PS2_PAD_LIST="${PS2_PAD_LIST:-$support/third_party/gamecontrollerdb/gamecontrollerdb.txt}"
+# this game does not pause by itself when its controller is lost, so it sees no empty port and need not set the controller up again
+export PS2_PAD_EMPTY="${PS2_PAD_EMPTY:-0}"
 args=(--disc "$disc" --game-dir "$data" --no-record)
 if (( selector )); then args=("$program" "${args[@]}"); fi
 if [[ "$video" == PAL ]]; then args+=(--pal); else args+=(--ntsc); fi

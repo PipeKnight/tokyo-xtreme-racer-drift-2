@@ -307,6 +307,8 @@ try {
     if ($ControllerLayout) { $env:PS2_PAD_PROFILE = $ControllerLayout }
     # button layouts of controllers that SDL does not know
     if (!$env:PS2_PAD_LIST) { $env:PS2_PAD_LIST = Join-Path $root 'third_party/gamecontrollerdb/gamecontrollerdb.txt' }
+    # this game does not pause by itself when its controller is lost, so it sees no empty port and need not set the controller up again
+    if (!$env:PS2_PAD_EMPTY) { $env:PS2_PAD_EMPTY = '0' }
     if (!$Headless -and $RenderScale -in @('3', '4', '6', '8')) {
         if ($null -eq $env:PS2_TILE_THREAD) { $env:PS2_TILE_THREAD = '1' }
         if ($null -eq $env:PS2_GPU_SUBMIT_THREAD) { $env:PS2_GPU_SUBMIT_THREAD = '1' }
