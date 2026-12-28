@@ -12,7 +12,7 @@ version=$(sed -nE 's/^ *internal const string Version = "([0-9]+\.[0-9]+\.[0-9]+
 backend=$(realpath -e -- "$1")
 tool=$(realpath -e -- "$3")
 runtime=$(realpath -e -- "$4")
-printf '%s  %s\n' a1cbb99d8ff6d8730126c8e7400ed97a6c39b0e9b1b9ef1293d1f72c2f20c836 "$backend" | sha256sum --check
+printf '%s  %s\n' 7a5fc5c54885e857a5a36f6eb567c25fb5d8a6d701055f1beca42b6b67d9c56e "$backend" | sha256sum --check
 
 mkdir -p -- "$2"
 out=$(realpath -e -- "$2")
