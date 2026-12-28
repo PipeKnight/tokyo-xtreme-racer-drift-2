@@ -31,6 +31,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual(command[command.index("--frames") + 1], "9450")
         self.assertIn("8600:cross:800", command)
         self.assertIn("9405:square:40", command)
+        self.assertEqual(env["PS2_PREWARM_STANDARD"], "0")
         self.assertEqual(env["PS2_VU_LIVE_DRAIN"], "1")
         self.assertEqual(env["PS2_VU_LIVE_PRIORITY"], "normal")
         self.assertEqual(env["PS2_VU_LIVE_JOBS"], "2")
