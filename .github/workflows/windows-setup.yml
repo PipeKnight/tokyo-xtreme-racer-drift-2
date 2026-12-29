@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Fetch the published EXE and the pinned sources
+      - name: Fetch the published EXE
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build/ci/published | Out-Null
@@ -25,7 +25,6 @@ jobs:
           foreach ($file in $name, 'SHA256SUMS') { Invoke-WebRequest "$release/$file" -OutFile "build/ci/published/$file" }
           $sha = (Get-FileHash "build/ci/published/$name").Hash.ToLowerInvariant()
           if (!(Get-Content build/ci/published/SHA256SUMS | Where-Object { $_ -match "^$sha\s+\*?$([regex]::Escape($name))$" })) { throw 'The published EXE does not match its checksum.' }
-          Invoke-WebRequest 'https://codeload.github.com/exoteric33/ps2-native-recomp/zip/157e1781de61c1b338986a8f6350024838c048f1' -OutFile build/ci/backend.zip
       - name: Close the setup in the middle and start it again
         shell: powershell
-        run: ./scripts/Test-WindowsSetup.ps1 -PublishedExe (Resolve-Path build/ci/published/TXRDrift2Recomp-Windows-x64.exe).Path -BackendArchive build/ci/backend.zip -Work build/ci/work
+        run: ./scripts/Test-WindowsSetup.ps1 -PublishedExe (Resolve-Path build/ci/published/TXRDrift2Recomp-Windows-x64.exe).Path -Work build/ci/work

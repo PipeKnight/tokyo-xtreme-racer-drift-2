@@ -1,10 +1,10 @@
-# A player's first setup on a real Windows, closed in the middle and started again. No disc and no game data: the disc image is a made-up file, so the
-# setup ends at the check of the disc. Until there everything is real: the published EXE, Windows PowerShell 5.1, the portable tools and Windows' tar.
-# The part after the disc check that loads and unpacks the three libraries (scripts/setup.sh of the pinned sources) is started here in the same way.
+# The libraries of the Windows setup, loaded and unpacked on a real Windows, closed in the middle and started again. No disc and no game data.
+# The scripts come out of the published EXE as they are, and out of this checkout. Compiler, CMake and Ninja are the players' own, installed by the
+# setup's own installer. Two things differ from a player's computer: the shell is the one of Git for Windows, without its unzip and tar, because the
+# site of BusyBox refuses GitHub's machines; and the way from the EXE to the check of the disc is not run.
 # Needs a connection to GitHub. Run by .github/workflows/windows-setup.yml.
 param(
     [Parameter(Mandatory = $true)][string]$PublishedExe,   # the EXE that players have
-    [Parameter(Mandatory = $true)][string]$BackendArchive, # the pinned backend as a ZIP
     [Parameter(Mandatory = $true)][string]$Work            # a new folder
 )
 $ErrorActionPreference = 'Stop'
@@ -12,21 +12,17 @@ $checkout = Split-Path -Parent $PSScriptRoot
 [void][IO.Directory]::CreateDirectory($Work)
 $Work = (Resolve-Path -LiteralPath $Work).Path
 $PublishedExe = (Resolve-Path -LiteralPath $PublishedExe).Path
-$BackendArchive = (Resolve-Path -LiteralPath $BackendArchive).Path
-$summary = $env:GITHUB_STEP_SUMMARY  # the portable tools clear the environment
-$data = Join-Path $Work 'player data'
-$setup = Join-Path $data 'cache\setup'
-$disc = Join-Path $Work 'no game.iso'
-[IO.File]::WriteAllBytes($disc, (New-Object byte[] 1MB))
+$summary = $env:GITHUB_STEP_SUMMARY
+$setup = [IO.Directory]::CreateDirectory((Join-Path $Work 'player data\cache\setup')).FullName
+$toolchain = Join-Path $setup 'portable'
 $table = New-Object 'System.Collections.Generic.List[string]'
 $faults = New-Object 'System.Collections.Generic.List[string]'
 function Note([string]$Version, [string]$Case, [string]$Result) {
     $table.Add("| $Version | $Case | $Result |")
     Write-Host "RESULT  $Version | $Case | $Result"
 }
-function Get-Sources { @([IO.Directory]::GetDirectories($setup, 'backend-*') | Sort-Object { [IO.Directory]::GetCreationTimeUtc($_) }) }
 
-# Runs a program, keeps what it writes with the second of each line. -StopWhen: ends the whole process tree as soon as the condition holds.
+# Runs a program and keeps what it writes. -StopWhen: ends the whole process tree as soon as the condition holds.
 function Invoke-Watched([string]$Program, [string]$Arguments, [string]$Folder, [scriptblock]$StopWhen) {
     $log = Join-Path $Work ('log-' + [Guid]::NewGuid().ToString('N') + '.txt')
     $start = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/d /s /c `"`"$Program`" $Arguments > `"$log`" 2>&1`""
@@ -46,14 +42,8 @@ function Invoke-Watched([string]$Program, [string]$Arguments, [string]$Folder, [
     Start-Sleep -Milliseconds 500
     return [pscustomobject]@{ Code = $process.ExitCode; Stopped = $stopped; Text = [IO.File]::ReadAllText($log) }
 }
-function Test-Bigger([string]$Pattern, [long]$Bytes) {
-    foreach ($file in [IO.Directory]::GetFiles((Split-Path -Parent $Pattern), (Split-Path -Leaf $Pattern))) {
-        if ((New-Object IO.FileInfo $file).Length -ge $Bytes) { return $true }
-    }
-    return $false
-}
 
-$bash = Join-Path $setup 'portable\mingit\usr\bin\bash.exe'
+$bash = Join-Path $Work 'shell\usr\bin\bash.exe'
 function Start-Libraries([string]$Sources, [scriptblock]$StopWhen) { Invoke-Watched $bash 'scripts/setup.sh --native-only' $Sources $StopWhen }
 function Remove-Libraries([string]$Sources) {
     foreach ($folder in [IO.Directory]::GetDirectories((Join-Path $Sources 'third_party'))) {
@@ -94,17 +84,57 @@ function Test-NextStart([string]$Version, [string]$Case, [string]$Sources, [bool
     if ($MustWork -and !$good) { $faults.Add("$Version, $Case") }
 }
 
-# 1. The published EXE, as RecompLauncher starts the setup.
-$clock = [Diagnostics.Stopwatch]::StartNew()
-$first = Invoke-Watched $PublishedExe "--prepare --disc `"$disc`" --data-dir `"$data`" --setup-dir `"$setup`"" $Work
-Write-Host $first.Text
-$old = (Get-Sources)[-1]
-if (!$old -or !(Test-Path -LiteralPath $bash)) { throw 'The published setup did not get as far as the disc.' }
-Note 'published' 'first setup up to the disc check' "$([int]$clock.Elapsed.TotalSeconds) s on this computer, exit code $($first.Code), progress lines: $(@($first.Text -split "`n" | Where-Object { $_ -match '^progress' } | ForEach-Object { $_.Trim() }) -join '; ')"
+# 1. The published scripts, taken out of the EXE, and the sources made from them as Run-Windows.ps1 makes them.
+$published = Join-Path $Work 'published'
+$assembly = [Reflection.Assembly]::LoadFile($PublishedExe)
+foreach ($name in $assembly.GetManifestResourceNames()) {
+    if (!$name.StartsWith('support/')) { continue }
+    $file = Join-Path $published $name.Substring(8).Replace('/', '\')
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $file))
+    $from = $assembly.GetManifestResourceStream($name)
+    $to = [IO.File]::Create($file)
+    try { $from.CopyTo($to) } finally { $to.Dispose(); $from.Dispose() }
+}
+$archive = @([IO.Directory]::GetFiles((Join-Path $published 'sources'), '*.zip'))[0]
+$archiveHash = (Get-FileHash -LiteralPath $archive).Hash
+$git = (Get-Command git.exe -ErrorAction Stop | Select-Object -First 1).Source
+$env:GIT_CEILING_DIRECTORIES = $setup
+function New-Sources([string]$Root) {
+    . (Join-Path $Root 'scripts\Backend.ps1')
+    $target = Join-Path $setup (Get-BackendName $archiveHash (Join-Path $Root 'patches'))
+    $stage = Join-Path $setup ('.stage-' + [IO.Path]::GetRandomFileName())
+    $sources = @(Expand-Backend $archive ([IO.Path]::GetFileNameWithoutExtension($archive)) $stage)[-1]
+    Install-PatchedBackend $git $sources (Join-Path $Root 'patches') $target | Out-Null
+    [IO.Directory]::Delete($stage, $true)
+    return $target
+}
+$old = New-Sources $published
+Note 'published' 'scripts' "from $(Split-Path -Leaf $PublishedExe), $([Reflection.AssemblyName]::GetAssemblyName($PublishedExe).Version), $(@([IO.Directory]::GetFiles((Join-Path $published 'patches'), '*.patch')).Count) patches; shell: Git for Windows, not the players' portable one"
 
-. (Join-Path $setup 'portable\env.ps1') -Quiet
+# The players' compiler, CMake and Ninja, from the installer in the published sources.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
+& {
+    [void][IO.Directory]::CreateDirectory($toolchain)
+    . (Join-Path $old 'scripts\portable.ps1') -Dir $toolchain
+    foreach ($tool in $tools) {
+        if ($tool.Name -in 'llvm-mingw', 'cmake', 'ninja') { Write-Host $tool.Title; Install-Tool $tool }
+    }
+}
+# The players' shell has no unzip, so the scripts take Windows' tar.
+$folder = Split-Path -Parent $git
+while ($folder -and ![IO.File]::Exists((Join-Path $folder 'usr\bin\bash.exe'))) { $folder = Split-Path -Parent $folder }
+if (!$folder) { throw 'Git for Windows is not where this test looks for it.' }
+$usr = Join-Path $folder 'usr'
+[void][IO.Directory]::CreateDirectory((Join-Path $Work 'shell'))
+Copy-Item -LiteralPath $usr -Destination (Join-Path $Work 'shell\usr') -Recurse
+foreach ($name in 'unzip.exe', 'tar.exe', 'curl.exe') { Remove-Item -LiteralPath (Join-Path $Work "shell\usr\bin\$name") -Force -ErrorAction SilentlyContinue }
+$python = Split-Path -Parent (Get-Command python.exe -ErrorAction Stop | Select-Object -First 1).Source
+$env:Path = "$toolchain\llvm-mingw\bin;$toolchain\cmake\bin;$toolchain\ninja;$python;$(Split-Path -Parent $bash);$env:SystemRoot\System32"
 $env:MSYSTEM = 'MINGW64'
-$clock.Restart()
+foreach ($name in 'CC', 'CXX') { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+$programs = (Invoke-Watched $bash "-c `"command -v tar curl clang++ cmake ninja; command -v unzip || echo no unzip`"" $Work).Text.Trim() -split "`r?`n"
+Note 'both' 'programs' ($programs -join ', ')
+$clock = [Diagnostics.Stopwatch]::StartNew()
 $clean = Start-Libraries $old
 if ($clean.Code) { Write-Host $clean.Text; throw 'The libraries of the published setup did not load.' }
 $whole = @(Get-Libraries $old)
@@ -147,12 +177,9 @@ foreach ($case in $cases) {
 
 # 2. A player who is stuck with half a library, then updates to this version in the same folder.
 $stuck = Stop-Inside $old $cases[1] $false
-$update = Invoke-Watched (Join-Path $PSHOME 'powershell.exe') "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File `"$checkout\scripts\Run-Windows.ps1`" -Disc `"$disc`" -Mode Prepare -DataDirectory `"$data`" -SetupDirectory `"$setup`" -BackendArchive `"$BackendArchive`"" $Work
-Write-Host $update.Text
-$new = (Get-Sources)[-1]
+$new = New-Sources $checkout
 if ($new -eq $old) { throw 'This version made no sources of its own.' }
-Note 'this version' 'update up to the disc check' "stuck before: $stuck; exit code $($update.Code), progress lines: $(@($update.Text -split "`n" | Where-Object { $_ -match '^progress' } | ForEach-Object { $_.Trim() }) -join '; ')"
-if ($update.Text -notmatch 'progress 0\.15 ') { $faults.Add('no progress line for the sources') }
+Note 'this version' 'update' "stuck with half a library before: $stuck"
 $env:PS2_PROGRESS = '1'
 $env:PS2_KEEP_DOWNLOADS = '1'
 Test-NextStart 'this version' 'after the update of a stuck player' $new $true
@@ -169,6 +196,8 @@ foreach ($case in $cases) {
     else { Note 'this version' $case[0] 'not caught in six tries' }
 }
 $env:PS2_KEEP_DOWNLOADS = '1'
+Remove-Libraries $new
+[void](Start-Libraries $new)
 Remove-Libraries $new
 $again = Start-Libraries $new
 $kept = [regex]::Matches($again.Text, 'already downloaded').Count
