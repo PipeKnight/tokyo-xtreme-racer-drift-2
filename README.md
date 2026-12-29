@@ -18,6 +18,8 @@ Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp
 
 **After an update, setup prepares the opening again when it has to.** The game compiles parts of itself, and setup does that ahead for the first race. Some updates, 1.0.1 among them, cannot use what an older version prepared. Setup did not notice, and the game had to compile while you played, which costs speed on a slow processor. This concerns the American disc, the only one that setup prepares.
 
+**An incomplete disc image** is now refused at the start of setup, for example after an interrupted copy.
+
 **On Linux with an NVIDIA card,** the game could suddenly drop to a few pictures a second and stay there until you closed it. It could also happen during setup, which then gave up preparing the opening. The game now notices this within a fraction of a second and goes on at its normal speed. This fix comes from my Battle Gear 3 port.
 
 **Setup on a slow PC** no longer stops preparing the opening while the game is still getting on. If the time is not enough after all, setup finishes, and the last line now says so on Windows too. The game then compiles that part while you play.
