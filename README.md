@@ -16,9 +16,11 @@ Prepare a native runner from your own PlayStation 2 disc with [PipeKnight/ps2nr]
 
 ## Changes in v1.0.2
 
+On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
+
 [Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
 
-**The game starts from RecompLauncher on every Windows PC.** On some it stopped after a finished setup with "Windows direct launch failed. [WinError 50] The request is not supported". The launcher handed on an input that Windows refuses to pass to another program. The game does not use it any more.
+**Windows launch from RecompLauncher.** On some it stopped after a finished setup with "Windows direct launch failed. [WinError 50] The request is not supported". The launcher handed on an input that Windows refuses to pass to another program. The game does not use it any more.
 
 **An interrupted setup now recovers.** If setup was closed while it unpacked the graphics library, half of the library stayed behind. Every later setup took it for complete, and the game could not be built. Setup now unpacks each library into a temporary folder and moves it into place only when it is complete. It also replaces a half-unpacked library that an earlier version left behind. On a real Windows I closed the setup at eight moments and started it again: v1.0.1 could not go on after one of them, this version could after all eight. [Test-WindowsSetup.ps1](scripts/Test-WindowsSetup.ps1) repeats that. It covers the three libraries, with the shell of Git for Windows instead of the one that setup brings. The way from the EXE to the check of the disc is not part of it.
 
