@@ -8,6 +8,16 @@ Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp
 
 [Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
 
+**An interrupted setup now recovers.** If setup was closed while it unpacked the graphics library, half of the library stayed behind. Every later setup took it for complete, and the game could not be built. Setup now unpacks each library into a temporary folder and moves it into place only when it is complete. It also replaces a half-unpacked library that an earlier version left behind. On a real Windows I closed the setup at eight moments and started it again: v1.0.1 could not go on after one of them, this version could after all eight. [Test-WindowsSetup.ps1](scripts/Test-WindowsSetup.ps1) repeats that. It covers the three libraries, with the shell of Git for Windows instead of the one that setup brings. The way from the EXE to the check of the disc is not part of it.
+
+**Setup shows what it is doing.** The progress used to stay at 5 % while the game was built. Now each build tool, each library and the steps of the build have their own line. The first setup can still take long on a slow processor.
+
+**Setup asks less of small computers.** It starts at most one compiler for each thread of the processor, and fewer when there is little memory. Before, it started up to eight on most computers. Set `PS2_JOBS` to choose the number yourself on Linux.
+
+**Setup keeps the three libraries it downloads** in `cache/setup/downloads`, so a later update does not load them again. It checks them each time before it uses them.
+
+**After an update, setup prepares the opening again when it has to.** The game compiles parts of itself, and setup does that ahead for the first race. Some updates, 1.0.1 among them, cannot use what an older version prepared. Setup did not notice, and the game had to compile while you played, which costs speed on a slow processor. This concerns the American disc, the only one that setup prepares.
+
 **On Linux with an NVIDIA card,** the game could suddenly drop to a few pictures a second and stay there until you closed it. It could also happen during setup, which then gave up preparing the opening. The game now notices this within a fraction of a second and goes on at its normal speed. This fix comes from my Battle Gear 3 port.
 
 **Setup on a slow PC** no longer stops preparing the opening while the game is still getting on. If the time is not enough after all, setup finishes, and the last line now says so on Windows too. The game then compiles that part while you play.
