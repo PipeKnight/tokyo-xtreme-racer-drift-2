@@ -1,0 +1,182 @@
+# A player's first setup on a real Windows, closed in the middle and started again. No disc and no game data: the disc image is a made-up file, so the
+# setup ends at the check of the disc. Until there everything is real: the published EXE, Windows PowerShell 5.1, the portable tools and Windows' tar.
+# The part after the disc check that loads and unpacks the three libraries (scripts/setup.sh of the pinned sources) is started here in the same way.
+# Needs a connection to GitHub. Run by .github/workflows/windows-setup.yml.
+param(
+    [Parameter(Mandatory = $true)][string]$PublishedExe,   # the EXE that players have
+    [Parameter(Mandatory = $true)][string]$BackendArchive, # the pinned backend as a ZIP
+    [Parameter(Mandatory = $true)][string]$Work            # a new folder
+)
+$ErrorActionPreference = 'Stop'
+$checkout = Split-Path -Parent $PSScriptRoot
+[void][IO.Directory]::CreateDirectory($Work)
+$Work = (Resolve-Path -LiteralPath $Work).Path
+$PublishedExe = (Resolve-Path -LiteralPath $PublishedExe).Path
+$BackendArchive = (Resolve-Path -LiteralPath $BackendArchive).Path
+$summary = $env:GITHUB_STEP_SUMMARY  # the portable tools clear the environment
+$data = Join-Path $Work 'player data'
+$setup = Join-Path $data 'cache\setup'
+$disc = Join-Path $Work 'no game.iso'
+[IO.File]::WriteAllBytes($disc, (New-Object byte[] 1MB))
+$table = New-Object 'System.Collections.Generic.List[string]'
+$faults = New-Object 'System.Collections.Generic.List[string]'
+function Note([string]$Version, [string]$Case, [string]$Result) {
+    $table.Add("| $Version | $Case | $Result |")
+    Write-Host "RESULT  $Version | $Case | $Result"
+}
+function Get-Sources { @([IO.Directory]::GetDirectories($setup, 'backend-*') | Sort-Object { [IO.Directory]::GetCreationTimeUtc($_) }) }
+
+# Runs a program, keeps what it writes with the second of each line. -StopWhen: ends the whole process tree as soon as the condition holds.
+function Invoke-Watched([string]$Program, [string]$Arguments, [string]$Folder, [scriptblock]$StopWhen) {
+    $log = Join-Path $Work ('log-' + [Guid]::NewGuid().ToString('N') + '.txt')
+    $start = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/d /s /c `"`"$Program`" $Arguments > `"$log`" 2>&1`""
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = $Folder
+    $process = [Diagnostics.Process]::Start($start)
+    $stopped = $false
+    while (!$process.HasExited) {
+        if ($StopWhen -and (& $StopWhen)) {
+            & taskkill.exe /F /T /PID $process.Id 2>&1 | Out-Null
+            $stopped = $true
+            break
+        }
+        if (!$StopWhen) { [void]$process.WaitForExit(200) }
+    }
+    $process.WaitForExit()
+    Start-Sleep -Milliseconds 500
+    return [pscustomobject]@{ Code = $process.ExitCode; Stopped = $stopped; Text = [IO.File]::ReadAllText($log) }
+}
+function Test-Bigger([string]$Pattern, [long]$Bytes) {
+    foreach ($file in [IO.Directory]::GetFiles((Split-Path -Parent $Pattern), (Split-Path -Leaf $Pattern))) {
+        if ((New-Object IO.FileInfo $file).Length -ge $Bytes) { return $true }
+    }
+    return $false
+}
+
+$bash = Join-Path $setup 'portable\mingit\usr\bin\bash.exe'
+function Start-Libraries([string]$Sources, [scriptblock]$StopWhen) { Invoke-Watched $bash 'scripts/setup.sh --native-only' $Sources $StopWhen }
+function Remove-Libraries([string]$Sources) {
+    foreach ($folder in [IO.Directory]::GetDirectories((Join-Path $Sources 'third_party'))) {
+        if ((Split-Path -Leaf $folder) -match '^\.?(wgpu-native|sdl2|dxc)') { [IO.Directory]::Delete($folder, $true) }
+    }
+}
+function Get-Libraries([string]$Sources) {
+    $root = Join-Path $Sources 'third_party'
+    @(foreach ($name in 'wgpu-native', 'sdl2', 'dxc') {
+        $folder = Join-Path $root $name
+        if ([IO.Directory]::Exists($folder)) {
+            foreach ($file in [IO.Directory]::GetFiles($folder, '*', 'AllDirectories')) { "$($file.Substring($root.Length)) $((Get-FileHash -LiteralPath $file).Hash)" }
+        }
+    }) | Sort-Object
+}
+# How many files are missing, too many or different.
+function Get-Differences([string]$Sources) {
+    $left = New-Object 'System.Collections.Generic.HashSet[string]' (,[string[]]$whole)
+    $left.SymmetricExceptWith([string[]]@(Get-Libraries $Sources))
+    return $left.Count
+}
+# Links a small program of the pinned sources with the library, as the game is linked.
+function Test-Link([string]$Sources) {
+    $probe = Join-Path $Sources 'build\tools\ps2hwprobe.exe'
+    if ([IO.File]::Exists($probe)) { [IO.File]::Delete($probe) }
+    $cmake = Invoke-Watched $bash "-c `"cmake build/tools > /dev/null && ninja -C build/tools ps2hwprobe`"" $Sources
+    if ($cmake.Code -eq 0 -and [IO.File]::Exists($probe)) { return 'links' }
+    $line = @($cmake.Text -split "`r?`n" | Where-Object { $_ -match '(?i)error' })[0]
+    return "DOES NOT LINK: $line"
+}
+# What the next start makes of it.
+function Test-NextStart([string]$Version, [string]$Case, [string]$Sources, [bool]$MustWork) {
+    $next = Start-Libraries $Sources
+    $difference = Get-Differences $Sources
+    $link = Test-Link $Sources
+    $good = $next.Code -eq 0 -and !$difference -and $link -eq 'links'
+    Note $Version $Case ("next start: exit code $($next.Code), " + $(if ($difference) { "$difference differences in the libraries" } else { 'libraries complete' }) + ", $link")
+    if ($MustWork -and !$good) { $faults.Add("$Version, $Case") }
+}
+
+# 1. The published EXE, as RecompLauncher starts the setup.
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$first = Invoke-Watched $PublishedExe "--prepare --disc `"$disc`" --data-dir `"$data`" --setup-dir `"$setup`"" $Work
+Write-Host $first.Text
+$old = (Get-Sources)[-1]
+if (!$old -or !(Test-Path -LiteralPath $bash)) { throw 'The published setup did not get as far as the disc.' }
+Note 'published' 'first setup up to the disc check' "$([int]$clock.Elapsed.TotalSeconds) s on this computer, exit code $($first.Code), progress lines: $(@($first.Text -split "`n" | Where-Object { $_ -match '^progress' } | ForEach-Object { $_.Trim() }) -join '; ')"
+
+. (Join-Path $setup 'portable\env.ps1') -Quiet
+$env:MSYSTEM = 'MINGW64'
+$clock.Restart()
+$clean = Start-Libraries $old
+if ($clean.Code) { Write-Host $clean.Text; throw 'The libraries of the published setup did not load.' }
+$whole = @(Get-Libraries $old)
+Note 'published' 'libraries, not disturbed' "$([int]$clock.Elapsed.TotalSeconds) s on this computer, $($whole.Count) files, $(Test-Link $old)"
+
+$cases = @(
+    @('closed while loading wgpu-native', 'wgpu-native\wgpu.zip', 1MB),
+    @('closed while unpacking wgpu-native', 'wgpu-native\lib\libwgpu_native.a', 1MB),
+    @('closed while loading SDL2', 'sdl2\sdl2.zip', 1MB),
+    @('closed while unpacking SDL2', 'sdl2\SDL2-2.32.10\x86_64-w64-mingw32\lib\libSDL2.a', 100KB),
+    @('closed while copying SDL2', 'sdl2\lib\libSDL2.a', 1),
+    @('closed while loading DXC', 'dxc\dxc.zip', 1MB),
+    @('closed while unpacking DXC', 'dxc\unpacked\bin\x64\dxcompiler.dll', 1MB),
+    @('closed while copying DXC', 'dxc\dxcompiler.dll', 1)
+)
+function Stop-Inside([string]$Sources, [object[]]$Case, [bool]$Private) {
+    # A fast computer unpacks in well under a second, so a try can come too late.
+    for ($try = 1; $try -le 6; $try++) {
+        Remove-Libraries $Sources
+        $name, $rest = $Case[1] -split '\\', 2
+        $root = Join-Path $Sources 'third_party'
+        $size = $Case[2]
+        $condition = {
+            $folders = if ($Private) { [IO.Directory]::GetDirectories($root, ".$name-new-*") } else { ,(Join-Path $root $name) }
+            foreach ($folder in $folders) {
+                $info = New-Object IO.FileInfo (Join-Path $folder $rest)
+                if ($info.Exists -and $info.Length -ge $size) { return $true }
+            }
+            return $false
+        }.GetNewClosure()
+        $run = Start-Libraries $Sources $condition
+        if ($run.Stopped -and (Get-Differences $Sources)) { return $true }
+    }
+    return $false
+}
+foreach ($case in $cases) {
+    if (Stop-Inside $old $case $false) { Test-NextStart 'published' $case[0] $old $false }
+    else { Note 'published' $case[0] 'not caught in six tries' }
+}
+
+# 2. A player who is stuck with half a library, then updates to this version in the same folder.
+$stuck = Stop-Inside $old $cases[1] $false
+$update = Invoke-Watched (Join-Path $PSHOME 'powershell.exe') "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File `"$checkout\scripts\Run-Windows.ps1`" -Disc `"$disc`" -Mode Prepare -DataDirectory `"$data`" -SetupDirectory `"$setup`" -BackendArchive `"$BackendArchive`"" $Work
+Write-Host $update.Text
+$new = (Get-Sources)[-1]
+if ($new -eq $old) { throw 'This version made no sources of its own.' }
+Note 'this version' 'update up to the disc check' "stuck before: $stuck; exit code $($update.Code), progress lines: $(@($update.Text -split "`n" | Where-Object { $_ -match '^progress' } | ForEach-Object { $_.Trim() }) -join '; ')"
+if ($update.Text -notmatch 'progress 0\.15 ') { $faults.Add('no progress line for the sources') }
+$env:PS2_PROGRESS = '1'
+$env:PS2_KEEP_DOWNLOADS = '1'
+Test-NextStart 'this version' 'after the update of a stuck player' $new $true
+if ($stuck) {
+    # The same scripts in the folder with the half library.
+    foreach ($file in 'fetch_lib.sh', 'fetch_wgpu.sh', 'fetch_sdl2.sh', 'fetch_dxc.sh', 'setup.sh') { [IO.File]::Copy((Join-Path $new "scripts\$file"), (Join-Path $old "scripts\$file"), $true) }
+    Test-NextStart 'this version' 'in the folder with half a library' $old $true
+}
+
+# 3. The same interruptions with this version. Kept downloads would hide the loading, so they are off here.
+$env:PS2_KEEP_DOWNLOADS = $null
+foreach ($case in $cases) {
+    if (Stop-Inside $new $case $true) { Test-NextStart 'this version' $case[0] $new $true }
+    else { Note 'this version' $case[0] 'not caught in six tries' }
+}
+$env:PS2_KEEP_DOWNLOADS = '1'
+Remove-Libraries $new
+$again = Start-Libraries $new
+$kept = [regex]::Matches($again.Text, 'already downloaded').Count
+Note 'this version' 'libraries once more, downloads kept' "$kept of 3 taken from the kept downloads, $(Test-Link $new)"
+if ($kept -ne 3) { $faults.Add('downloads not kept') }
+
+$text = @('| Version | Case | Result |', '| --- | --- | --- |') + $table.ToArray()
+[IO.File]::WriteAllLines((Join-Path $Work 'result.md'), [string[]]$text)
+if ($summary) { [IO.File]::AppendAllText($summary, ($text -join "`n") + "`n") }
+if ($faults.Count) { throw "FAILED: $($faults -join '; ')" }
+Write-Host 'PASSED'
