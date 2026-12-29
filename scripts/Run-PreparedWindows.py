@@ -218,7 +218,7 @@ def launch(args, disc, backend, identity, slot):
                "PS2_INTERP_RANGE", "PS2_TILE_THREAD", "PS2_GPU_SUBMIT_THREAD", "PS2_GPU_LOW_POWER",
                "PS2_PAD_PROFILE", "PS2_WHEEL_FFB", "PS2_WHEEL_FFB_INVERT", "PS2_VU_LIVE_PRIORITY",
                "PS2_VU_LIVE_JOBS", "PS2_GS_NATIVE32", "PS2_GS_NATIVE_TRIANGLES",
-               "PS2_GS_DECODE_SPRITE", "PS2_GS_TILE_BOUNDS"}
+               "PS2_GS_DECODE_SPRITE", "PS2_GS_TILE_BOUNDS", "PS2_SIXTY_HZ"}
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_") or k in allowed}
     if not env.get("PS2_GPU_BACKEND") and (cache / ".prefer-vulkan").is_file():
         env["PS2_GPU_BACKEND"] = "vulkan"

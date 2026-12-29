@@ -328,6 +328,23 @@
           ]
         }
       ]
+    },
+    {
+      "id": "refresh-rate",
+      "label": "Refresh rate",
+      "in": "args",
+      "choices": [
+        {
+          "label": "As on the disc (50 Hz on the European one)",
+          "args": []
+        },
+        {
+          "label": "60 Hz on the European disc",
+          "args": [
+            "--sixty-hz"
+          ]
+        }
+      ]
     }
   ],
   "saves": [

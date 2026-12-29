@@ -253,6 +253,15 @@ I compared a race camera at 21:9 with the same scene at 4:3 on Windows. Menus, r
 
 The [PCSX2 widescreen patch collection](https://github.com/PCSX2/pcsx2_patches) provided useful background on the original camera parameters. This implementation checks the paired camera data at runtime and computes the width from the current window.
 
+## European disc at 60 Hz
+
+The European version (`SLES-53900`) shows 50 pictures a second, but moves the game on by 1/60 of a second with each of them. So it runs 17 % slower than its own race clock says: 36.7 seconds on the clock take 44 seconds. That is how the disc is made, and it stays the default.
+
+Choose **Refresh rate → 60 Hz on the European disc** in RecompLauncher, tick **60 Hz (European disc only)** in the window of the Windows EXE, or start with `--sixty-hz`. The game then uses the 60 Hz mode it brings along, and its clock matches real time. The American version always runs at 60 Hz, and the option changes nothing there.
+
+- Memory cards work in both modes.
+- A quick save keeps the rate it was made at. After loading an old one the game stays at 50 Hz until you start it again.
+
 ## Window presentation
 
 If the first few frames stall on Windows, try **Window presentation → SDL compatibility** in RecompLauncher or launch with `--presentation sdl`. The GPU still renders the game. SDL handles the final window copy, which can add overhead. Compare the same section at 1× first. Choose **Standard** or `--presentation standard` to return to direct presentation.

@@ -26,6 +26,7 @@ internal static class TXRDrift2Recomp
         "TXRDrift2Recomp-Windows-x64.exe [--disc PATH] [--data-dir PATH] [--setup-dir PATH]\n" +
         "              [--prepare | --inspect-disc | --direct]\n" +
         "              [--fullscreen | --windowed] [--original-aspect | --widescreen | --wide-camera]\n" +
+        "              [--sixty-hz]  run the European disc at 60 pictures a second\n" +
         "              [--presentation standard|sdl]\n" +
         "              [--road-filter off|2|4] [--mip-filter guest|base|blend] [--window-size WIDTHxHEIGHT] [--render-scale 1..4|6|8|auto|low-spec|low-spec-single]\n" +
         "              [--controller-layout classic|racing-triggers|wheel]\n" +
@@ -68,7 +69,7 @@ internal static class TXRDrift2Recomp
         string setup = null;
         string mode = "Play";
         string tools = null;
-        bool direct = false;
+        bool direct = false, sixtyHz = false;
         string display = null, picture = null;
         var options = new List<string>();
         for (int i = 0; i < args.Length; i++)
@@ -102,6 +103,7 @@ internal static class TXRDrift2Recomp
                 case "--wide-camera":
                 case "--original-aspect":
                 case "--widescreen": picture = args[i]; break;
+                case "--sixty-hz": sixtyHz = true; break;
                 case "--no-save": options.Add("-NoSave"); break;
                 case "--headless": options.Add("-Headless"); break;
                 case "--frame-limit": AddOption(options, "-FrameLimit", Value(args, ref i)); break;
@@ -169,6 +171,9 @@ internal static class TXRDrift2Recomp
             throw new ArgumentException("Choose a readable retail PS2 DVD ISO.");
         if (direct && mode != "Play") throw new ArgumentException("--direct is a play option.");
         bool fullscreen = screen.Mode == "--fullscreen";
+        // Setup drops this word again: it prepares the game as the disc is.
+        if (sixtyHz || (portable && screen.SixtyHz && Environment.GetEnvironmentVariable("PS2_SIXTY_HZ") == null))
+            Environment.SetEnvironmentVariable("PS2_SIXTY_HZ", "1");
         if (screen.Picture == "--wide-camera") options.Add("-WideCamera");
         if (screen.Picture == "--widescreen") options.Add("-Widescreen");
         if (portable && !fullscreen && (options.Contains("-WideCamera") || options.Contains("-Widescreen")) &&
@@ -386,12 +391,17 @@ internal sealed class DiscDisplay
     readonly string file;
     readonly bool fixedMode, fixedPicture;
     ComboBox modes, pictures;
+    CheckBox sixty;
+    internal bool SixtyHz;
+    readonly string sixtyFile;
     static readonly string[] Modes = { "--fullscreen", "--windowed" };
     static readonly string[] Pictures = { "--wide-camera", "--widescreen", "--original-aspect" };
 
     internal DiscDisplay(string data, bool standalone, string mode, string picture, bool sized)
     {
         file = Path.Combine(data, "display.txt");
+        sixtyFile = Path.Combine(data, "sixty-hz.txt");
+        SixtyHz = File.Exists(sixtyFile) && File.ReadAllText(sixtyFile).Trim() == "1";
         Mode = mode;
         Picture = picture;
         if (!standalone) return;
@@ -415,10 +425,15 @@ internal sealed class DiscDisplay
         pictures.SelectedIndex = Array.IndexOf(Pictures, Picture);
         panel.Controls.Add(modes);
         panel.Controls.Add(pictures);
+        sixty = new CheckBox { Text = "60 Hz (European disc only)", Checked = SixtyHz, AutoSize = true };
+        panel.Controls.Add(sixty);
     }
 
     internal void Accept()
     {
+        SixtyHz = sixty.Checked;
+        Directory.CreateDirectory(Path.GetDirectoryName(sixtyFile));
+        File.WriteAllText(sixtyFile, SixtyHz ? "1" : "0");
         if (!fixedMode) Mode = Modes[modes.SelectedIndex];
         if (!fixedPicture) Picture = Pictures[pictures.SelectedIndex];
         if (fixedMode || fixedPicture) return;

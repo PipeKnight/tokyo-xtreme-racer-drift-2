@@ -1,0 +1,81 @@
+diff --git a/host/main.cpp b/host/main.cpp
+--- a/host/main.cpp
++++ b/host/main.cpp
+@@ -838,13 +838,16 @@
+         const std::string a = argv[i];
+         ps2::g_options.command_line += (i ? " " : "") + (a.find_first_of(" \t") == std::string::npos ? a : "\"" + a + "\"");
+     }
++    // The setting "60 Hz" for European discs: the word that picks the other version of one instruction (scripts/sixty_hz.py)
++    if (ps2::os::env("PS2_SIXTY_HZ") == "1") ps2::g_options.patches.push_back({0, 4, 0x90000u, 0x60u});
+     for (int i = from_disc ? 1 : 2; i < argc; ++i) {
+         const std::string a = argv[i];
+         if (a == "--arg" && i + 1 < argc) args.push_back(argv[++i]);
+         else if (a == "--frames" && i + 1 < argc) ps2::g_options.max_frames = std::strtoull(argv[++i], nullptr, 10);
+         else if (a == "--ntsc" || a == "--pal") {
++            // --pal is the rate until the game sets its video mode, then the mode decides: 60 Hz is a setting here, and a quick save keeps its own rate
+             ps2::g_options.pal = a == "--pal";
+-            ps2::g_options.rate_forced = true;
++            ps2::g_options.rate_forced = a == "--ntsc";
+         }
+         else if (a == "--misses" && i + 1 < argc) ps2::g_options.misses_path = argv[++i];
+         else if (a == "--trace-syscalls") ps2::g_options.trace_syscalls = true;
+diff --git a/scripts/port.sh b/scripts/port.sh
+--- a/scripts/port.sh
++++ b/scripts/port.sh
+@@ -246,6 +246,10 @@
+   patches=(--patches "$game/patches.txt")
+ fi
+ echo "${elf#$ROOT/}"
++# the setting "60 Hz" of a European disc: one instruction in two versions
++case "$program" in
++  SLES_*|SCES_*) "${py[@]}" -I "$here/sixty_hz.py" "$elf" >> "$game/toggles.txt"; [ -s "$game/toggles.txt" ] || rm -f "$game/toggles.txt" ;;
++esac
+ toggles=()
+ [ ! -f "$game/toggles.txt" ] || toggles=(--toggles "$game/toggles.txt")  # instructions a patch switches at run time (pnach.py)
+ modules=()
+diff --git a/scripts/sixty_hz.py b/scripts/sixty_hz.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/sixty_hz.py
+@@ -0,0 +1,41 @@
++"""The setting "60 Hz" of the European disc: finds the one instruction that has to change.
++
++The game brings its own code for 60 pictures a second, with the right picture position, proportions and film speed. When it starts, it notes "PAL":
++    addiu sp,sp,-48 ; lui v0,.. ; sd ra,0(sp) ; li v1,1 ; sw a0,..(v0) ; li a1,85
++With "li v1,0" instead it runs as on an American console. The translator keeps both versions (--toggles); the word at 0x90000 decides
++while the game runs (host/main.cpp, PS2_SIXTY_HZ=1).
++Prints the line for --toggles, or nothing when the place is not there exactly once: the disc then stays at 50 Hz."""
++
++import struct
++import sys
++
++
++def places(data):
++    if data[:6] != b"\x7fELF\x01\x01":
++        return []
++    table, = struct.unpack_from("<I", data, 28)
++    size, count = struct.unpack_from("<2H", data, 42)
++    found = []
++    for index in range(count):
++        kind, offset, base, _, length = struct.unpack_from("<5I", data, table + index * size)
++        if kind != 1:
++            continue
++        words = struct.unpack_from(f"<{length // 4}I", data, offset)
++        for at in range(len(words) - 5):
++            if (words[at] == 0x27BDFFD0 and words[at + 1] >> 16 == 0x3C02 and words[at + 2] == 0xFFBF0000
++                    and words[at + 3] == 0x24030001 and words[at + 4] >> 16 == 0xAC44 and words[at + 5] == 0x24050055):
++                found.append(base + 4 * (at + 3))
++    return found
++
++
++def main():
++    with open(sys.argv[1], "rb") as program:
++        found = places(program.read())
++    if len(found) == 1:
++        print(f"{found[0]:X} 24030000 90000 60")
++    else:
++        print(f"60 Hz setting: found {len(found)} places instead of one, this disc stays at 50 Hz", file=sys.stderr)
++
++
++if __name__ == "__main__":
++    main()
