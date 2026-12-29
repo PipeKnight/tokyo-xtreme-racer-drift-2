@@ -17,37 +17,77 @@ $setup = [IO.Directory]::CreateDirectory((Join-Path $Work 'player data\cache\set
 $toolchain = Join-Path $setup 'portable'
 $table = New-Object 'System.Collections.Generic.List[string]'
 $faults = New-Object 'System.Collections.Generic.List[string]'
+function Write-Table {
+    $text = @('| Version | Case | Result |', '| --- | --- | --- |') + $table.ToArray()
+    [IO.File]::WriteAllLines((Join-Path $Work 'result.md'), [string[]]$text)
+    if ($summary) { [IO.File]::AppendAllText($summary, ($text -join "`n") + "`n") }
+}
+trap { Write-Table; break }  # what was found until then is worth reading too
 function Note([string]$Version, [string]$Case, [string]$Result) {
     $table.Add("| $Version | $Case | $Result |")
     Write-Host "RESULT  $Version | $Case | $Result"
 }
 
+# Ends a program with everything it started, at once: unpacking takes less time than starting taskkill.
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+public sealed class SetupJob : IDisposable {
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObject(IntPtr security, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateJobObject(IntPtr job, uint code);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    IntPtr job;
+    public SetupJob(IntPtr process) {
+        job = CreateJobObject(IntPtr.Zero, null);
+        if (job == IntPtr.Zero || !AssignProcessToJobObject(job, process)) throw new Win32Exception();
+    }
+    public void End() { if (!TerminateJobObject(job, 9)) throw new Win32Exception(); }
+    public void Dispose() { CloseHandle(job); }
+}
+'@
+
 # Runs a program and keeps what it writes. -StopWhen: ends the whole process tree as soon as the condition holds.
 function Invoke-Watched([string]$Program, [string]$Arguments, [string]$Folder, [scriptblock]$StopWhen) {
     $log = Join-Path $Work ('log-' + [Guid]::NewGuid().ToString('N') + '.txt')
-    $start = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/d /s /c `"`"$Program`" $Arguments > `"$log`" 2>&1`""
+    $start = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/d /s /c `"set /p go= & `"$Program`" $Arguments > `"$log`" 2>&1`""
     $start.UseShellExecute = $false
     $start.WorkingDirectory = $Folder
+    $start.RedirectStandardInput = $true
     $process = [Diagnostics.Process]::Start($start)
+    $job = New-Object SetupJob $process.Handle
+    # cmd waits for this line, so everything it starts belongs to the job.
+    $process.StandardInput.WriteLine('go')
+    $process.StandardInput.Close()
     $stopped = $false
     while (!$process.HasExited) {
         if ($StopWhen -and (& $StopWhen)) {
-            & taskkill.exe /F /T /PID $process.Id 2>&1 | Out-Null
+            $job.End()
             $stopped = $true
             break
         }
         if (!$StopWhen) { [void]$process.WaitForExit(200) }
     }
     $process.WaitForExit()
-    Start-Sleep -Milliseconds 500
-    return [pscustomobject]@{ Code = $process.ExitCode; Stopped = $stopped; Text = [IO.File]::ReadAllText($log) }
+    $job.Dispose()
+    if ($stopped) { Start-Sleep -Milliseconds 500 }
+    $stream = New-Object IO.FileStream $log, 'Open', 'Read', 'ReadWrite, Delete'
+    $reader = New-Object IO.StreamReader $stream
+    try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    return [pscustomobject]@{ Code = $process.ExitCode; Stopped = $stopped; Text = $text }
 }
 
 $bash = Join-Path $Work 'shell\usr\bin\bash.exe'
 function Start-Libraries([string]$Sources, [scriptblock]$StopWhen) { Invoke-Watched $bash 'scripts/setup.sh --native-only' $Sources $StopWhen }
 function Remove-Libraries([string]$Sources) {
-    foreach ($folder in [IO.Directory]::GetDirectories((Join-Path $Sources 'third_party'))) {
-        if ((Split-Path -Leaf $folder) -match '^\.?(wgpu-native|sdl2|dxc)') { [IO.Directory]::Delete($folder, $true) }
+    $root = [IO.Directory]::CreateDirectory((Join-Path $Sources 'third_party')).FullName
+    foreach ($folder in [IO.Directory]::GetDirectories($root)) {
+        if ((Split-Path -Leaf $folder) -notmatch '^\.?(wgpu-native|sdl2|dxc)') { continue }
+        for ($try = 1; [IO.Directory]::Exists($folder); $try++) {
+            # A virus scanner can hold new files for a moment.
+            try { [IO.Directory]::Delete($folder, $true) } catch { if ($try -ge 50) { throw }; Start-Sleep -Milliseconds 100 }
+        }
     }
 }
 function Get-Libraries([string]$Sources) {
@@ -114,7 +154,7 @@ Note 'published' 'scripts' "from $(Split-Path -Leaf $PublishedExe), $([Reflectio
 # The players' compiler, CMake and Ninja, from the installer in the published sources.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 & {
-    [void][IO.Directory]::CreateDirectory($toolchain)
+    [void][IO.Directory]::CreateDirectory((Join-Path $toolchain 'downloads'))  # as its Main does before the first tool
     . (Join-Path $old 'scripts\portable.ps1') -Dir $toolchain
     foreach ($tool in $tools) {
         if ($tool.Name -in 'llvm-mingw', 'cmake', 'ninja') { Write-Host $tool.Title; Install-Tool $tool }
@@ -127,6 +167,8 @@ if (!$folder) { throw 'Git for Windows is not where this test looks for it.' }
 $usr = Join-Path $folder 'usr'
 [void][IO.Directory]::CreateDirectory((Join-Path $Work 'shell'))
 Copy-Item -LiteralPath $usr -Destination (Join-Path $Work 'shell\usr') -Recurse
+Copy-Item -LiteralPath (Join-Path $folder 'etc') -Destination (Join-Path $Work 'shell\etc') -Recurse  # says where /tmp is
+[void][IO.Directory]::CreateDirectory((Join-Path $Work 'shell\tmp'))
 foreach ($name in 'unzip.exe', 'tar.exe', 'curl.exe') { Remove-Item -LiteralPath (Join-Path $Work "shell\usr\bin\$name") -Force -ErrorAction SilentlyContinue }
 $python = Split-Path -Parent (Get-Command python.exe -ErrorAction Stop | Select-Object -First 1).Source
 $env:Path = "$toolchain\llvm-mingw\bin;$toolchain\cmake\bin;$toolchain\ninja;$python;$(Split-Path -Parent $bash);$env:SystemRoot\System32"
@@ -134,6 +176,7 @@ $env:MSYSTEM = 'MINGW64'
 foreach ($name in 'CC', 'CXX') { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
 $programs = (Invoke-Watched $bash "-c `"command -v tar curl clang++ cmake ninja; command -v unzip || echo no unzip`"" $Work).Text.Trim() -split "`r?`n"
 Note 'both' 'programs' ($programs -join ', ')
+if (@($programs | Where-Object { $_ -match '/(tar|curl|clang\+\+|cmake|ninja)(\.exe)?$' }).Count -ne 5 -or $programs[-1] -ne 'no unzip') { throw 'The programs are not the ones a player has.' }
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $clean = Start-Libraries $old
 if ($clean.Code) { Write-Host $clean.Text; throw 'The libraries of the published setup did not load.' }
@@ -204,8 +247,6 @@ $kept = [regex]::Matches($again.Text, 'already downloaded').Count
 Note 'this version' 'libraries once more, downloads kept' "$kept of 3 taken from the kept downloads, $(Test-Link $new)"
 if ($kept -ne 3) { $faults.Add('downloads not kept') }
 
-$text = @('| Version | Case | Result |', '| --- | --- | --- |') + $table.ToArray()
-[IO.File]::WriteAllLines((Join-Path $Work 'result.md'), [string[]]$text)
-if ($summary) { [IO.File]::AppendAllText($summary, ($text -join "`n") + "`n") }
+if (!$faults.Count) { Write-Table }
 if ($faults.Count) { throw "FAILED: $($faults -join '; ')" }
 Write-Host 'PASSED'

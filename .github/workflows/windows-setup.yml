@@ -27,4 +27,4 @@ jobs:
           if (!(Get-Content build/ci/published/SHA256SUMS | Where-Object { $_ -match "^$sha\s+\*?$([regex]::Escape($name))$" })) { throw 'The published EXE does not match its checksum.' }
       - name: Close the setup in the middle and start it again
         shell: powershell
-        run: ./scripts/Test-WindowsSetup.ps1 -PublishedExe (Resolve-Path build/ci/published/TXRDrift2Recomp-Windows-x64.exe).Path -Work build/ci/work
+        run: ./scripts/Test-WindowsSetup.ps1 -PublishedExe (Resolve-Path build/ci/published/TXRDrift2Recomp-Windows-x64.exe).Path -Work (Join-Path $env:RUNNER_TEMP 'w')
