@@ -259,7 +259,8 @@ The European version (`SLES-53900`) shows 50 pictures a second, but moves the ga
 
 Choose **Refresh rate → 60 Hz on the European disc** in RecompLauncher, tick **60 Hz (European disc only)** in the window of the Windows EXE, or start with `--sixty-hz`. The game then uses the 60 Hz mode it brings along, and its clock matches real time. The American version always runs at 60 Hz, and the option changes nothing there.
 
-- Memory cards work in both modes.
+- Memory cards work in both modes. A replay saved at 60 Hz also plays at 50 Hz; I have not tried the other way round.
+- I have not tried a ghost that was recorded at the other rate.
 - A quick save keeps the rate it was made at. After loading an old one the game stays at 50 Hz until you start it again.
 
 ## Window presentation
