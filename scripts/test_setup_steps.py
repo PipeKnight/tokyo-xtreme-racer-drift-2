@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = os.environ.get("RECOMP_BACKEND_ARCHIVE")
-FILES = ("fetch_lib.sh", "fetch_dxc.sh", "fetch_sdl2.sh", "fetch_wgpu.sh", "setup.sh", "port.sh", "build_units.sh")
+FILES = ("fetch_lib.sh", "fetch_dxc.sh", "fetch_sdl2.sh", "fetch_wgpu.sh", "setup.sh", "port.sh", "build_units.sh", "runtime.sh", "ninja_steps.sh")
 
 
 @unittest.skipUnless(ARCHIVE and shutil.which("bash") and shutil.which("git") and os.name != "nt", "needs the pinned archive, bash and git")
@@ -83,16 +83,20 @@ class SetupStepTests(unittest.TestCase):
         self.assertIn("replacing wgpu-native", self.bash(f"ROOT=$PWD; {part}").stdout)
         self.assertFalse(half.exists())
 
-    def test_progress_of_the_build(self):
-        run = """set -euo pipefail; PS2_JOBS=2; ninja_jobs=-j2; py=(python3); ninja() { for i in 1 2 3 4; do echo "[$i/4] Building $i"; done; echo note; return "$CODE"; }
-            . scripts/build_units.sh; mkdir -p out; ps2_ninja out all && echo built || echo "stopped"; """
-        shown = self.bash(run, PS2_PROGRESS="1", CODE="0").stdout
-        self.assertEqual([line.split(" ", 2)[1] for line in shown.splitlines() if line.startswith("progress")], ["0.44", "0.59", "0.73", "0.88"])
-        self.assertIn("step 4 of 4", shown)
-        self.assertTrue(shown.endswith("built\n"))
-        self.assertEqual((self.root / "out/ninja.log").read_text().splitlines()[-1], "note")
-        self.assertIn("stopped", self.bash(run, PS2_PROGRESS="1", CODE="1").stdout)
-        self.assertNotIn("progress", self.bash(run, PS2_PROGRESS="", CODE="0").stdout)
+    def test_progress_of_the_builds(self):
+        head = """set -euo pipefail; PS2_JOBS=2; ninja_jobs=-j2; build_type=Release; cxx_flags=(); py=(python3); ROOT=$PWD; cmake() { :; }
+            ninja() { echo "[0/2] Looking"; for i in $(seq 40); do echo "[$i/40] Building $i"; done; echo note; return "$CODE"; }
+            . scripts/ninja_steps.sh; . scripts/runtime.sh; . scripts/build_units.sh; mkdir -p out; """
+        for run, first, last, words in (("ps2_ninja out all", 50, 88, "the game"), ("runtime_build out", 30, 50, "the runtime")):
+            run = head + run + " && echo built || echo stopped"
+            shown = [line for line in self.bash(run, PS2_PROGRESS="1", CODE="0").stdout.splitlines() if line.startswith("progress")]
+            numbers = [round(100 * float(line.split()[1])) for line in shown]
+            self.assertEqual((numbers[0], numbers[-1]), (first, last))
+            self.assertEqual(numbers, sorted(numbers))
+            self.assertIn(f"Building {words}, step 40 of 40", shown[-1])
+            self.assertEqual((self.root / "out/ninja.log").read_text().splitlines()[-1], "note")
+            self.assertIn("stopped", self.bash(run, PS2_PROGRESS="1", CODE="1").stdout)
+            self.assertNotIn("progress", self.bash(run, PS2_PROGRESS="", CODE="0").stdout)
 
 
 if __name__ == "__main__":
