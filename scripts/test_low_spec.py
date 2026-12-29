@@ -44,6 +44,8 @@ class LowSpecTests(unittest.TestCase):
         for scale in ("low-spec", "low-spec-single"):
             env = self.launch(scale)
             self.assertEqual(env["PS2_WINDOW_SIZE"], "640x480")
+            self.assertEqual(env["PS2_LEAF_TAPS"], "8")
+            self.assertEqual(self.launch(scale, overrides={"PS2_LEAF_TAPS": "16"})["PS2_LEAF_TAPS"], "16")
             for key in ("PS2_AUTO_SCALE", "PS2_HW_CHECK_THREADS"):
                 self.assertEqual(env[key], "0")
             for key in ("PS2_SCALE", "PS2_NO_VU_THREAD", "PS2_VU_LIVE_JOBS", "PS2_EE_LIVE_JOBS"):
@@ -56,6 +58,6 @@ class LowSpecTests(unittest.TestCase):
         self.assertNotIn("PS2_ONE_THREAD", self.launch("low-spec-single", headless=True))
         for scale in ("auto", "1", "2", "3", "4", "6", "8"):
             env = self.launch(scale)
-            for key in ("PS2_NO_VU_THREAD", "PS2_ONE_THREAD", "PS2_HW_CHECK_THREADS"):
+            for key in ("PS2_LEAF_TAPS", "PS2_NO_VU_THREAD", "PS2_ONE_THREAD", "PS2_HW_CHECK_THREADS"):
                 self.assertNotIn(key, env)
             self.assertEqual(env["PS2_SCALE"], "2" if scale == "auto" else scale)

@@ -1,0 +1,62 @@
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index f424e93303b7e04b207773d72aa0ed4de5678d03..01fb796ef416ca3f5b12258727553381da0ff1cb 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -5583,6 +5583,9 @@ static bool compile_pipelines(std::uint32_t requested_scale) {
+         shader_text.find("override MIP_MODE") != std::string::npos);
+     if (road_options && (taps || mip_mode))
+         std::fprintf(stderr, "[gpu] perspective filter %u taps, mip mode %u\n", taps, mip_mode);
++    const bool leaf_eight = os::env("PS2_LEAF_TAPS") == "8" &&
++        (shader_text.empty() || shader_text.find("override LEAF_TAPS") != std::string::npos);
++    if (leaf_eight) std::fprintf(stderr, "[gpu] trees with 8 samples a pixel (PS2_LEAF_TAPS)\n");
+     const bool has_mip = shader_text.empty() || shader_text.find("override HAS_MIP") != std::string::npos;
+     const bool has_sharp = shader_text.empty() || shader_text.find("override SHARP") != std::string::npos;
+     const bool has_edges = shader_text.empty() || shader_text.find("override EDGE_CLAMP") != std::string::npos;
+@@ -5627,6 +5630,7 @@ static bool compile_pipelines(std::uint32_t requested_scale) {
+         set(has_sharp, "SHARP", static_cast<double>(sharp));
+         set(has_edges, "EDGE_CLAMP", edges ? 1.0 : 0.0);
+         set(road_options && entry == kRaster, "AF_TAPS", static_cast<double>(taps));
++        set(leaf_eight && entry == kRaster, "LEAF_TAPS", 8.0);
+         set(road_options && entry == kRaster, "MIP_MODE", static_cast<double>(mip_mode));
+         set(has_mip, "HAS_MIP", mip ? 1.0 : 0.0);
+         set(has_strips, "STRIPS", strips && !g_split ? 1.0 : 0.0);  // (the plain programs get false and TILE rows)
+diff --git a/runtime/src/gs/gpu/gs.wgsl b/runtime/src/gs/gpu/gs.wgsl
+index 061a431b154d2946f2a5b36b8bdb10773564ac11..41b2d583882aa031289edcfaa0aa1ac535138e57 100644
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -30,6 +30,7 @@ override EXPLICIT_FMA: bool = false;
+ // HAS_MIP = true (built in the background, used by the batches that carry a mipmap table). With false every use below folds away.
+ override HAS_MIP: bool = false;
+ override AF_TAPS: u32 = 0u;
++override LEAF_TAPS: u32 = 16u;  // samples of a tree pixel: 16, or 8 for a weak graphics card (PS2_LEAF_TAPS=8, the filter of Drift 2 0.1.21)
+ override MIP_MODE: u32 = 0u;
+ 
+ // Where a*b+c is fused into one rounding differs between shader compilers: FXC and the graphics drivers fuse their own way and
+@@ -1229,7 +1230,7 @@ fn af_axis(s: Setup, t: vec4<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>,
+         let extent = abs(e1 * dx.x + e2 * dx.y) + abs(e1 * dy.x + e2 * dy.y);
+         let size = max(extent.x, extent.y);
+         if (size > 0.25) {
+-            return min(extent * 2.3, vec2<f32>(8.0)) * smoothstep(0.25, 0.85, size);
++            return min(extent * select(2.3, 1.80, LEAF_TAPS == 8u), vec2<f32>(8.0)) * smoothstep(0.25, select(0.85, 1.10, LEAF_TAPS == 8u), size);
+         }
+         return zero;
+     }
+@@ -1333,7 +1334,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr, axis: vec2<f32>) {
+                 }
+             }
+             let leaf = canopy(s) && any(axis != vec2<f32>(0.0));
+-            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), 16u, leaf);
++            let count = select(select(1u, AF_TAPS, AF_TAPS > 0u && any(axis != vec2<f32>(0.0))), LEAF_TAPS, leaf);
+             if (count > 1u) { l.flags = l.flags | F_BILINEAR; }
+             var c = 0u;
+             for (var tap = 0u; tap < count; tap++) {
+@@ -1341,7 +1342,8 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr, axis: vec2<f32>) {
+                 // Keep one sample pattern over the full distance range so
+                 // a moving leaf cannot flip between different grids.
+                 let pxy = vec2<f32>(f32(tap % 4u), f32(tap / 4u));
+-                let xy = (pxy + vec2<f32>(0.5)) / 4.0 - vec2<f32>(0.5);
++                let eight_y = (f32((tap * 3u + 1u) & 7u) + 0.5) * 0.125 - 0.5;
++                let xy = select((pxy + vec2<f32>(0.5)) / 4.0 - vec2<f32>(0.5), vec2<f32>(fraction, eight_y), LEAF_TAPS == 8u);
+                 let offset = select(vec2<f32>(fraction), xy, leaf);
+                 let delta = axis * offset / f32(1u << n);
+                 let texel = sample(l, lu + delta.x, lv + delta.y, k);
