@@ -16,6 +16,23 @@ from pathlib import Path
 PICTURE_EVERY = 100
 
 
+# The way from the start into the Hakone race with an empty profile, and the picture where it ends. The European disc asks for a language first.
+AMERICAN = 9450, (
+        "500:start:15", "960:start:15", "1660:start:12", "2220:right:10", "2500:cross:12", "2840:cross:12",
+        "3230:cross:10", "3620:right:10", "3790:right:10", "4100:cross:10", "4550:cross:10", "4940:cross:12",
+        "5300:cross:12", "5760:cross:10", "6200:cross:12", "6590:left:10", "6780:left:10", "7030:cross:12",
+        "7550:cross:12", "8050:cross:12", "8600:cross:800", "9405:square:40",
+)
+EUROPEAN = 9930, (
+        "400:cross:12", "940:start:12", "1240:start:12", "1540:start:12", "1840:start:12", "2140:start:12",
+        "2700:right:10", "2980:cross:12", "3320:cross:12", "3710:cross:10", "4100:right:10", "4270:right:10",
+        "4580:cross:10", "5030:cross:10", "5420:cross:12", "5780:cross:12", "6240:cross:10", "6680:cross:12",
+        "7070:left:10", "7260:left:10", "7510:cross:12", "8030:cross:12", "8530:cross:12", "9080:cross:800",
+        "9885:square:40",
+)
+SETUP_RUNS = {("SLUS-21394", "1.00"): AMERICAN, ("SLUS-21394", "1.01"): AMERICAN, ("SLES-53900", "1.01"): EUROPEAN}
+
+
 def retry_busy(operation):
     """Allow Windows to release an image mapping after the runner exits."""
     for pause in (0.05, 0.1, 0.2, 0.4, 0.8, 1.6):
@@ -116,7 +133,7 @@ def run_bounded(command, work, env, log, progress=False):
                         subprocess.run(
                             [str(Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"),
                              "/PID", str(process.pid), "/T", "/F"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             creationflags=subprocess.CREATE_NO_WINDOW, check=False, timeout=15,
                         )
                     finally:
@@ -165,8 +182,9 @@ def still_loads(args, cache, files):
 
 
 def warm(args):
-    if args.serial != "SLUS-21394" or args.version not in ("1.00", "1.01"):
+    if (args.serial, args.version) not in SETUP_RUNS:
         return
+    limit, presses = SETUP_RUNS[args.serial, args.version]
 
     cache = args.cache
     marker = cache / f".easy-setup-txrd2-hakone-v3-{args.version}"
@@ -218,7 +236,6 @@ def warm(args):
         )
 
         # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
-        limit = 9450
         command = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
                    "--no-record", "--memcard", str(work / "temporary.ps2"),
                    "--ntsc", "--rtc", "1700000000", "--frames", str(limit),
@@ -226,12 +243,7 @@ def warm(args):
         if getattr(args, "program", None):
             command.insert(1, str(args.program))
         # Enter Hakone to cover the separate race code loaded after the showroom.
-        for press in ("500:start:15", "960:start:15", "1660:start:12", "2220:right:10",
-                      "2500:cross:12", "2840:cross:12", "3230:cross:10", "3620:right:10",
-                      "3790:right:10", "4100:cross:10", "4550:cross:10", "4940:cross:12",
-                      "5300:cross:12", "5760:cross:10", "6200:cross:12", "6590:left:10",
-                      "6780:left:10", "7030:cross:12", "7550:cross:12", "8050:cross:12",
-                      "8600:cross:800", "9405:square:40"):
+        for press in presses:
             command.extend(("--press", press))
         suffix = ".dll" if os.name == "nt" else ".so"
         driver_fault = False

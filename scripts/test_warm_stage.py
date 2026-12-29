@@ -29,9 +29,11 @@ class StageTests(unittest.TestCase):
 
     def simulate(self, command, work, env, log, progress):
         self.assertEqual(env["PS2_THREADS"], "0")
-        self.assertEqual(command[command.index("--frames") + 1], "9450")
-        self.assertIn("8600:cross:800", command)
-        self.assertIn("9405:square:40", command)
+        frames, throttle, brake = {"SLUS-21394": ("9450", "8600:cross:800", "9405:square:40"),
+                                   "SLES-53900": ("9930", "9080:cross:800", "9885:square:40")}[self.args.serial]
+        self.assertEqual(command[command.index("--frames") + 1], frames)
+        self.assertIn(throttle, command)
+        self.assertIn(brake, command)
         self.assertEqual(env["PS2_VU_LIVE_DRAIN"], "1")
         self.assertEqual(env["PS2_VU_LIVE_PRIORITY"], "normal")
         self.assertEqual(env["PS2_VU_LIVE_JOBS"], "2")
@@ -39,7 +41,7 @@ class StageTests(unittest.TestCase):
             (work / kind).mkdir()
             (work / kind / ("12345678-unit" + (".dll" if os.name == "nt" else ".so"))).write_bytes(b"exe")
         (work / "ee/12345678-whole-unit.mark").touch()
-        log.write_text("[boot] Opening\nstopped after 9450 frames\n")
+        log.write_text(f"[boot] Opening\nstopped after {frames} frames\n")
 
     def test_revision_101_gets_its_own_warmup_and_reuses_it(self):
         with patch.object(stage, "run_bounded", side_effect=self.simulate) as run:
@@ -56,6 +58,24 @@ class StageTests(unittest.TestCase):
             self.args.serial, self.args.version = "SLUS-20831", "1.01"
             stage.warm(self.args)
             self.assertEqual(run.call_count, 2)
+
+    def test_european_disc_takes_its_own_way(self):
+        with patch.object(stage, "run_bounded", side_effect=self.simulate) as run:
+            self.args.serial, self.args.version = "SLES-53900", "1.01"
+            stage.warm(self.args)
+            stage.warm(self.args)
+            self.assertEqual(run.call_count, 1)
+            self.assertTrue(any((self.root / "vu").glob("*-unit.*")))
+            command = run.call_args.args[0]
+            self.assertIn("400:cross:12", command)  # the language, which the American disc does not ask for
+            self.assertNotIn("8600:cross:800", command)
+            self.args.version = "1.00"  # not known, and not guessed
+            stage.warm(self.args)
+            self.assertEqual(run.call_count, 1)
+        for frames, presses in stage.SETUP_RUNS.values():
+            starts = [int(press.split(":")[0]) for press in presses]
+            self.assertEqual(starts, sorted(starts))
+            self.assertLess(starts[-1], frames)
 
     def test_interrupted_repair_invalidates_marker_and_preserves_card(self):
         card = self.root / "player.ps2"

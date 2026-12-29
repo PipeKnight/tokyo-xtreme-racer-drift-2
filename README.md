@@ -8,6 +8,8 @@ Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp
 
 [Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
 
+**The game starts from RecompLauncher on every Windows PC.** On some it stopped after a finished setup with "Windows direct launch failed. [WinError 50] The request is not supported". The launcher handed on an input that Windows refuses to pass to another program. The game does not use it any more.
+
 **An interrupted setup now recovers.** If setup was closed while it unpacked the graphics library, half of the library stayed behind. Every later setup took it for complete, and the game could not be built. Setup now unpacks each library into a temporary folder and moves it into place only when it is complete. It also replaces a half-unpacked library that an earlier version left behind. On a real Windows I closed the setup at eight moments and started it again: v1.0.1 could not go on after one of them, this version could after all eight. [Test-WindowsSetup.ps1](scripts/Test-WindowsSetup.ps1) repeats that. It covers the three libraries, with the shell of Git for Windows instead of the one that setup brings. The way from the EXE to the check of the disc is not part of it.
 
 **Setup shows what it is doing.** The progress used to stay at 5 % while the game was built. Now each build tool, each library and the steps of the build have their own line. The first setup can still take long on a slow processor.
@@ -16,7 +18,11 @@ Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp
 
 **Setup keeps the three libraries it downloads** in `cache/setup/downloads`, so a later update does not load them again. It checks them each time before it uses them.
 
-**After an update, setup prepares the opening again when it has to.** The game compiles parts of itself, and setup does that ahead for the first race. Some updates, 1.0.1 among them, cannot use what an older version prepared. Setup did not notice, and the game had to compile while you played, which costs speed on a slow processor. This concerns the American disc, the only one that setup prepares.
+**After an update, setup prepares the opening again when it has to.** The game compiles parts of itself, and setup does that ahead for the first race. Some updates, 1.0.1 among them, cannot use what an older version prepared. Setup did not notice, and the game had to compile while you played. On two slow processor cores the same drive ran at about 40 pictures a second with the prepared programs and about 11 without them (American disc, on my Linux server).
+
+**Setup prepares the European disc too.** For `SLES-53900`, version 1.01, it did nothing ahead until now. On the way into the first race the picture stood still for about 85 seconds on two slow processor cores of my Linux server, because the game waited for parts of itself. After a setup with this version the longest pause on the same way was 0.8 seconds. Setup takes some minutes longer for it. The Japanese and Korean discs are still not prepared.
+
+**The game starts without a usable sound driver.** It used to quit at once. Now it plays without sound and says so in the log. Without sound, the game keeps its own speed. Both parts come from my Battle Gear 3 port.
 
 **An incomplete disc image** is now refused at the start of setup, for example after an interrupted copy.
 
