@@ -4,9 +4,9 @@ set -euo pipefail
 install=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 support="$install/support"
 version=$(<"$support/version.txt")
-revision=66b45270e204a3ab83f134ead6c286b1915c12f9
+revision=4814ac0986bfa44f2387a50639f03c59c9d61b11
 export PS2_GS_PCSX2=0
-runner_revision=txrd2-37
+runner_revision=txrd2-39
 
 fail() { local code=$1; shift; printf '%s\n' "$*" >&2; exit "$code"; }
 progress() { printf 'progress %s %s\n' "$1" "$2"; }
@@ -91,7 +91,7 @@ data=$(realpath -- "$data")
 setup=${setup:-"$data/cache/setup"}
 mkdir -p -- "$setup"
 setup=$(realpath -- "$setup")
-backend="$setup/linux-ps2-native-recomp-$revision-7a5fc5c54885-$runner_revision"
+backend="$setup/linux-ps2-native-recomp-$revision-f40efe9375e1-$runner_revision"
 
 exec 9>"$setup/.txrd2-linux.lock"
 flock 9
@@ -104,11 +104,11 @@ if [[ $mode != inspect ]]; then
 fi
 if [[ ! -x "$backend/scripts/port.sh" ]]; then
     [[ $direct == 0 ]] || fail 3 'Run --prepare with this disc before using --direct.'
-    if [[ $mode == prepare ]]; then echo 'progress 0.05 Preparing the local tools'; fi
+    if [[ $mode == prepare ]]; then echo 'progress 0.05 Preparing the source code'; fi
     (
         staging=$(mktemp -d -- "$setup/.txrd2-stage.XXXXXXXX")
         trap '[[ -z $staging ]] || rm -rf -- "$staging"' EXIT
-        printf '%s  %s\n' 7a5fc5c54885e857a5a36f6eb567c25fb5d8a6d701055f1beca42b6b67d9c56e "$support/backend.zip" | sha256sum --check --status
+        printf '%s  %s\n' f40efe9375e18f05b95888182679e62f51a9276287fc2a2bdb8596c6b638d889 "$support/backend.zip" | sha256sum --check --status
         unzip -q "$support/backend.zip" -d "$staging"
         mv -T -- "$staging/ps2-native-recomp-$revision" "$backend"
         rmdir -- "$staging"
@@ -127,7 +127,17 @@ ready="$runner_dir/.txrd2-ready"
 if [[ ! -x "$runner" || ! -f "$ready" || $(<"$ready") != "$runner_revision" ]]; then
     [[ $direct == 0 ]] || fail 3 'Run --prepare with this disc before using --direct.'
     if [[ $mode == prepare ]]; then echo 'progress 0.15 Building the native runner'; fi
-    export PS2_JOBS=${PS2_JOBS:-8}
+    # One compiler for each thread of the processor, and never more than the memory can hold: 1 GB for each.
+    if [[ -z "${PS2_JOBS:-}" ]]; then
+        jobs=$(nproc 2>/dev/null || echo 4)
+        memory=$(awk '/^MemTotal:/ { printf "%.0f", $2 / 1048576 }' /proc/meminfo 2>/dev/null || true)
+        if [[ -n "$memory" ]] && (( memory < jobs )); then jobs=$memory; fi
+        if (( jobs > 8 )); then jobs=8; fi
+        if (( jobs < 1 )); then jobs=1; fi
+        export PS2_JOBS=$jobs
+    fi
+    export PS2_KEEP_DOWNLOADS=1
+    if [[ $mode == prepare ]]; then export PS2_PROGRESS=1; fi
     "$backend/scripts/port.sh" "$slot" "$disc" --native-only --no-explore </dev/null
     [[ -x "$runner" ]] || fail 3 'Native runner build failed.'
     printf '%s' "$runner_revision" >"$ready"

@@ -1,0 +1,29 @@
+name: Interrupted Windows setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check out ps2nr game SDK
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: PipeKnight/ps2nr
+          ref: 4814ac0986bfa44f2387a50639f03c59c9d61b11
+          persist-credentials: false
+          path: .ps2nr
+      - name: Locate ps2nr SDK
+        shell: bash
+        run: echo "PIPEKNIGHT_PS2_SOURCE=${{ github.workspace }}/.ps2nr" >> "$GITHUB_ENV"
+      - name: Interrupt the SDK setup and verify restart and cache reuse
+        shell: powershell
+        run: ./scripts/Test-WindowsSetup.ps1 -Work (Join-Path $env:RUNNER_TEMP 'w')

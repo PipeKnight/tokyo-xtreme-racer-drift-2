@@ -47,18 +47,25 @@ if ($WindowSize) {
 }
 if ($RenderScale -in @('low-spec', 'low-spec-single') -or ([Environment]::ProcessorCount -le 2 -and !$PSBoundParameters.ContainsKey('Jobs'))) {
     $Jobs = [Math]::Min(2, $Jobs)
+} elseif (!$PSBoundParameters.ContainsKey('Jobs')) {
+    # One compiler for each thread of the processor, and never more than the memory can hold: 1 GB for each.
+    $Jobs = [Math]::Min($Jobs, [Environment]::ProcessorCount)
+    try {
+        $memory = (Get-WmiObject Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory
+        $Jobs = [Math]::Max(1, [Math]::Min($Jobs, [int][Math]::Round($memory / 1GB)))
+    } catch { $Jobs = [Math]::Min(4, $Jobs) }
 }
 $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
-$backendRevision = '66b45270e204a3ab83f134ead6c286b1915c12f9'
-$runnerRevision = 'txrd2-37'
-$backend = Join-Path $setup "ps2-native-recomp-$backendRevision-7a5fc5c54885"
+$backendRevision = '4814ac0986bfa44f2387a50639f03c59c9d61b11'
+$runnerRevision = 'txrd2-39'
+$backend = Join-Path $setup "ps2-native-recomp-$backendRevision-f40efe9375e1"
 $toolchain = if ($ToolsDirectory) { (Resolve-Path -LiteralPath $ToolsDirectory).Path } else { Join-Path $setup 'portable' }
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
-    Join-Path $setup "ps2-native-recomp-$backendRevision-7a5fc5c54885.zip"
+    Join-Path $setup "ps2-native-recomp-$backendRevision-f40efe9375e1.zip"
 }
-$archiveHash = '7A5FC5C54885E857A5A36F6EB567C25FB5D8A6D701055F1BECA42B6B67D9C56E'
+$archiveHash = 'F40EFE9375E18F05B95888182679E62F51A9276287FC2A2BDB8596C6B638D889'
 $discPath = (Resolve-Path -LiteralPath $Disc).Path
 if (![IO.File]::Exists($discPath) -or [IO.Path]::GetExtension($discPath) -ine '.iso') {
     throw 'Choose an extracted PS2 DVD ISO.'
@@ -98,7 +105,7 @@ while ($true) {
 $discHandle = $null
 try {
     $discHandle = [IO.File]::OpenRead($discPath)
-    if ($Mode -eq 'Prepare') { Write-Output 'progress 0.05 Preparing the local tools' }
+    if ($Mode -eq 'Prepare') { Write-Output 'progress 0.05 Checking the build tools' }
     $env:TEMP = [IO.Directory]::CreateDirectory((Join-Path $setup 'temp')).FullName
     $env:TMP = $env:TEMP
     # Never publish a partial extraction. Older installers extracted directly into the cache.
@@ -178,7 +185,8 @@ try {
     if ($PSVersionTable.PSVersion.Major -le 5) { $helperPath = [Management.Automation.WildcardPattern]::Escape($helperPath) }
     . $helperPath
     $environment = Join-Path $toolchain 'env.ps1'
-    Initialize-VerifiedTools $toolchain (Join-Path $backend 'scripts/portable.ps1') $LauncherAssembly -ReadOnly:($Direct -or [bool]$ToolsDirectory)
+    Initialize-VerifiedTools $toolchain (Join-Path $backend 'scripts/portable.ps1') $LauncherAssembly -ReadOnly:($Direct -or [bool]$ToolsDirectory) -Progress:($Mode -eq 'Prepare')
+    $env:GIT_CEILING_DIRECTORIES = $setup
     $python = Join-Path $toolchain 'python/python.exe'
     $inspectArgs = @($backend, $discPath, '--language', $DiscLanguage)
     if ($Mode -ne 'Inspect' -and !$Direct) { $inspectArgs += '--stage' }
@@ -196,7 +204,9 @@ try {
 
     $env:MSYSTEM = 'MINGW64'
     $env:PS2_JOBS = [string]$Jobs
-    & (Get-TxrCommandPath $environment) -Quiet -Keep 'MSYSTEM', 'PS2_START_HINT', 'PS2_JOBS', 'PS2_GS', 'PS2_GPU_BACKEND', 'PS2_EE_LIVE_BG', 'PS2_LANGUAGE',
+    $env:PS2_KEEP_DOWNLOADS = '1'
+    if ($Mode -eq 'Prepare') { $env:PS2_PROGRESS = '1' }
+    & (Get-TxrCommandPath $environment) -Quiet -Keep 'MSYSTEM', 'PS2_KEEP_DOWNLOADS', 'PS2_PROGRESS', 'PS2_START_HINT', 'PS2_JOBS', 'PS2_GS', 'PS2_GPU_BACKEND', 'PS2_EE_LIVE_BG', 'PS2_LANGUAGE',
         'PS2_SCALE', 'PS2_ROAD_AF', 'PS2_MIP_FILTER', 'PS2_PREWARM_ULTRA', 'PS2_INTERP_RANGE', 'PS2_TILE_THREAD', 'PS2_GPU_SUBMIT_THREAD', 'PS2_GPU_LOW_POWER', 'PS2_PAD_PROFILE',
         'PS2_WHEEL_FFB', 'PS2_WHEEL_FFB_INVERT', 'PS2_VU_LIVE_PRIORITY', 'PS2_VU_LIVE_JOBS',
         'PS2_TXRD2_FOLIAGE_GUARD', 'PS2_GS_NATIVE32', 'PS2_GS_NATIVE_TRIANGLES', 'PS2_GS_DECODE_SPRITE', 'PS2_GS_TILE_BOUNDS'
@@ -277,13 +287,17 @@ try {
     $compiler = Join-Path $toolchain 'llvm-mingw/bin/clang++.exe'
     & (Join-Path $toolchain 'python/python.exe') -B -I (Join-Path $PSScriptRoot 'Run-PreparedWindows.py') --stage-runtime $compiler $runner
     if ($LASTEXITCODE) { throw 'Could not stage the Windows runner dependencies. Run setup again.' }
+    $readyMessage = 'progress 1.0 Ready to play'
     if (!$Direct) {
         $warmOptions = @('--disc', $discPath, '--runner', $runner, '--compiler', $compiler,
             '--cache', $runtime, '--serial', $identity.serial, '--version', $identity.version)
         if ($program) { $warmOptions += '--program', $program }
         if ($Mode -eq 'Prepare') { $warmOptions += '--progress' }
         & (Get-TxrCommandPath $python) -B -I (Join-Path $PSScriptRoot 'Warm-Stage.py') @warmOptions
-        if ($LASTEXITCODE) { Write-Warning 'TXRD2 warm-up did not finish. Live compilation remains available.' }
+        if ($LASTEXITCODE) {
+            Write-Warning 'TXRD2 warm-up did not finish. Live compilation remains available.'
+            $readyMessage = 'progress 1.0 Setup complete. Cache preparation failed. First launch will compile during play.'
+        }
         # The graphics driver compiles the shaders now and not behind a black window. Its result never stops the setup.
         $cardOptions = @('--disc', $discPath, '--runner', $runner, '--compiler', $compiler, '--cache', $runtime,
             '--revision', $runnerRevision, '--video', $identity.video)
@@ -297,7 +311,7 @@ try {
         Remove-OldBackends $setup $backend
     }
     if ($Mode -eq 'Prepare') {
-        Write-Output 'progress 1.0 Ready to play'
+        Write-Output $readyMessage
         Write-Output $runner
         return
     }

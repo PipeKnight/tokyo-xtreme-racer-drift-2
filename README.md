@@ -5,14 +5,36 @@
 Keep a local checkout of `PipeKnight/ps2nr` beside this repository or set
 `PIPEKNIGHT_PS2_SOURCE` to its path. Git and Python 3.10+ are required to export the SDK.
 Run `python scripts/ps2nr_sdk.py local/backend.zip` to create and check the archive for this game.
-The helper pins `66b45270e204a3ab83f134ead6c286b1915c12f9` and verifies SHA-256. The SDK includes the game profile;
+The helper pins `4814ac0986bfa44f2387a50639f03c59c9d61b11` and verifies SHA-256. The SDK includes the game profile;
 skip the historical patch series. Original PS2 runtime by exoteric33 and contributors,
 adapted for this game by PipeKnight. Earlier release and gameplay notes refer to their
 respective builds.
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.1/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.1/TXRDrift2Recomp-v1.0.1-Windows-x64.zip) · [v1.0.1 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.1)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.2/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.2/TXRDrift2Recomp-v1.0.2-Windows-x64.zip) · [v1.0.2 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
 
 Prepare a native runner from your own PlayStation 2 disc with [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
+
+## Changes in v1.0.2
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
+
+**An interrupted setup now recovers.** If setup was closed while it unpacked the graphics library, half of the library stayed behind. Every later setup took it for complete, and the game could not be built. Setup now unpacks each library into a temporary folder and moves it into place only when it is complete. It also replaces a half-unpacked library that an earlier version left behind. On a real Windows I closed the setup at eight moments and started it again: v1.0.1 could not go on after one of them, this version could after all eight. [Test-WindowsSetup.ps1](scripts/Test-WindowsSetup.ps1) repeats that. It covers the three libraries, with the shell of Git for Windows instead of the one that setup brings. The way from the EXE to the check of the disc is not part of it.
+
+**Setup shows what it is doing.** The progress used to stay at 5 % while the game was built. Now each build tool, each library and the steps of the build have their own line. The first setup can still take long on a slow processor.
+
+**Setup asks less of small computers.** It starts at most one compiler for each thread of the processor, and fewer when there is little memory. Before, it started up to eight on most computers. Set `PS2_JOBS` to choose the number yourself on Linux.
+
+**Setup keeps the three libraries it downloads** in `cache/setup/downloads`, so a later update does not load them again. It checks them each time before it uses them.
+
+**After an update, setup prepares the opening again when it has to.** The game compiles parts of itself, and setup does that ahead for the first race. Some updates, 1.0.1 among them, cannot use what an older version prepared. Setup did not notice, and the game had to compile while you played, which costs speed on a slow processor. This concerns the American disc, the only one that setup prepares.
+
+**An incomplete disc image** is now refused at the start of setup, for example after an interrupted copy.
+
+**On Linux with an NVIDIA card,** the game could suddenly drop to a few pictures a second and stay there until you closed it. It could also happen during setup, which then gave up preparing the opening. The game now notices this within a fraction of a second and goes on at its normal speed. This fix comes from my Battle Gear 3 port.
+
+**Setup on a slow PC** no longer stops preparing the opening while the game is still getting on. If the time is not enough after all, setup finishes, and the last line now says so on Windows too. The game then compiles that part while you play.
+
+Setup builds the game once more after this update, so keep the disc image at hand. Your memory card, keys and settings stay.
 
 ## Changes in v1.0.1
 
