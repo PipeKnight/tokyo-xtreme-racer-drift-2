@@ -4,6 +4,22 @@
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
 
+## Changes in v1.0.3
+
+**Setup works with an EXE from the browser.** Windows marks files that a browser saved. With such an EXE the setup stopped at the build tools with a message about a "network location". This affected v0.1.22 to v1.0.2. It works now, and you do not need to unblock the file.
+
+**A virus scanner no longer ends the setup** when it looks at new build tools for a moment. Setup tries for up to ten seconds to put them in place.
+
+**The European disc can run at 60 Hz.** It shows 50 pictures a second and runs 17 % slower than its own race clock. The new setting **Refresh rate** in RecompLauncher, the box **60 Hz (European disc only)** in the window of the EXE or `--sixty-hz` on Linux and macOS gives it the 60 Hz mode that the game brings along. It is off by default. Memory cards work in both modes. I have not tried ghosts and replays from 50 Hz at 60 Hz. The other discs stay as they were.
+
+**A second start no longer takes the memory card away.** Whoever started the game again while it was already running got a second window. That window had no memory card, so nothing played there could be saved. Now the second start says that the game is already running.
+
+**Setup shows how far it is in its last long step.** It plays the start of the game unseen and stood at 90 % the whole time. Now it names the picture it has reached.
+
+**On Windows, ending the program ends everything with it.** Whoever ended only the EXE in the Task Manager left the setup or the game running in the background. Now they end together with it.
+
+Setup builds the game once more after this update, so keep the disc image at hand. Your memory card, keys and settings stay.
+
 ## Changes in v1.0.2
 
 On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
