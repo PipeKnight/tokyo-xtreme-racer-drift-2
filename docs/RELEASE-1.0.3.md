@@ -1,5 +1,7 @@
 ### Changes since v1.0.2
 
+**No more stray shapes across the road.** The game could draw large black bars, pieces of leaves and dark streaks over the road and the car, most visibly at night. Earlier versions hid some of them with a workaround and missed others. Now the cause is gone: the drawing data left the PS2's vector unit one step too early. I checked a daytime and a night drive, not every course.
+
 **Setup works with an EXE from the browser.** Windows marks files that a browser saved. With such an EXE the setup stopped at the build tools with a message about a "network location". This affected v0.1.22 to v1.0.2. It works now, and you do not need to unblock the file.
 
 **A virus scanner no longer ends the setup** when it looks at new build tools for a moment. Setup tries for up to ten seconds to put them in place.

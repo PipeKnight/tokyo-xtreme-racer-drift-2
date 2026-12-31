@@ -90,3 +90,9 @@ Compare stock v0.1.20 to the patched shader at fields 8590–8605. In the 112 by
 The cutout filter now uses a fixed 4 by 4 grid instead of eight staggered samples. It starts covering the full footprint at 0.85 texels and caps each axis at eight texels. The depth test and alpha write policy are unchanged. Extra texture reads can cost more on older GPUs.
 
 Run scripts/Check-TreeFilter.py BEFORE AFTER --sequence on two matched Hakone capture folders. Include fields 8522, 8590 through 8605, 8643, 8662, 8677, 8707, 8782 and 8848. Use the same scale, camera and sharpness setting. On the SDL Low Spec path, large brightness reversals fell from 865 to 553 at 1× and 9614 to 8004 at 2×. The road, sky and speed readout samples matched. These are counts within one moving patch. Some shimmer remains. On Haruna and Hiroshima the changes in the wider roadside samples were smaller and sometimes neutral. The asphalt controls matched at both scales.
+
+## The cause, 31 December 2026
+
+The torn fences, leaves and black bars had one cause. The vector unit starts a drawing packet with XGKICK, and the console reads the packet one instruction later. The backend read it at once, so the last value the game wrote into the packet was missing and one corner of a strip kept an old position. The kick-delay patch waits for that instruction.
+
+PS2_TXRD2_FOLIAGE_GUARD is therefore off by default. The two patches with the workaround stay in place and 1 switches it on for comparison. On the US disc at 1x and 4:3, drawn by the processor, v1.0.2 differed strongly from the patched version in the lower half of 87 of 180 pictures of a daytime drive and in 10 of 187 pictures of a night battle. In the largest differences v1.0.2 showed leaves, streaks or black bars over the road and the patched version showed none. Other courses were not compared.

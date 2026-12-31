@@ -240,7 +240,7 @@ def warm(args):
             PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2",
             PS2_VU_LIVE_DRAIN="1",
             # Threaded headless runs call _Exit before the VU setup drain.
-            PS2_TXRD2_FOLIAGE_GUARD=os.environ.get("PS2_TXRD2_FOLIAGE_GUARD", "1"),
+            PS2_TXRD2_FOLIAGE_GUARD=os.environ.get("PS2_TXRD2_FOLIAGE_GUARD", "0"),
             PS2_LANGUAGE="1", PS2_THREADS="0", TEMP=directory, TMP=directory, TMPDIR=directory,
         )
 
