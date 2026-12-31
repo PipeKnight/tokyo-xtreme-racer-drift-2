@@ -4,7 +4,19 @@
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
 
+## Changes in v1.0.4
+
+**Display settings in the game.** Press **F1** and choose **Display settings**: full screen, window size, VSync, less input lag and a line with the speed. Your choice is kept in `keys.ini`. A choice in RecompLauncher or on the command line wins, and its line in the menu is then locked. Less input lag needs a computer with some speed to spare.
+
+**On Windows, setup says how far a download is.** It shows the megabytes every five seconds, names the check of the build tools and says at the start how long the first setup usually takes. A slow connection looked like a program that hangs.
+
+**Setup works in folders with square brackets,** such as `Games [PS2]`. It used to stop because it found no compiler.
+
+Setup builds the game once more after this update, so keep the disc image at hand. Your memory card, keys and settings stay.
+
 ## Changes in v1.0.3
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.3)
 
 **No more stray shapes across the road.** The game could draw large black bars, pieces of leaves and dark streaks over the road and the car, most visibly at night. Earlier versions hid some of them with a workaround and missed others. Now the cause is gone: the drawing data left the PS2's vector unit one step too early. I checked a daytime and a night drive, not every course.
 
