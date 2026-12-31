@@ -532,6 +532,24 @@ Published on 27 December 2026 from `ba524dd`, built in [run 52002305422](https:/
 - [ ] The whole setup and the game on a real Windows PC, a Steam Deck and a Mac.
 - [ ] Whether the pauses after a save are shorter in this game.
 
+### Release v1.0.3
+
+Published on 31 December 2026 from `3d05d9f`, built in [run 52867117963](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/actions/runs/52867117963). The commits after it are not part of this version.
+
+Checked with the finished files and the American disc `SLUS-21394` and the European `SLES-53900`, on Linux with an NVIDIA card:
+
+- [x] Checksums, and the contents of all packages against the commit.
+- [x] The whole setup, the update from v1.0.2 with either disc, and a start. Memory card, keys and settings stayed as they were, and quick saves from v1.0.2 still load.
+- [x] One career race in eight pieces with a night battle, on a build from the same sources: memory, sound and memory card are the same as without the new drawing correction. The pictures differ where black shapes lay across the road before.
+- [x] Three drives past the bumper, the fences and the guardrail in Hakone, 38 of 38 pictures without shapes across the road.
+- [x] The start and the first part of a race with the European disc at 50 Hz: 86 pictures without a fault.
+- [x] Speed: no slower than without the correction, by day and at night.
+- [x] The preparation of the graphics card and all 36 choices of the launcher settings.
+- [x] The finished EXE under Wine: its version, its disc check with the right disc and a wrong one, and the begin of the setup. A stand-in took the place of the game.
+- [ ] Races on other courses, and a race with the European disc at 60 Hz.
+- [ ] The whole setup and the game on a real Windows PC, a Steam Deck and a Mac.
+- [ ] AMD and Intel graphics cards, real controllers and wheels.
+
 ### Launcher Features in RecompLauncher
 
 RecompLauncher counts four features since December 2026. Results out of six in older notes use the previous scale.
