@@ -1,10 +1,12 @@
 # Tokyo Xtreme Racer Drift 2
 
-**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.2/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.2/TXRDrift2Recomp-v1.0.2-Windows-x64.zip) · [v1.0.2 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.2)
+**[Download the Windows x64 EXE](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.4/TXRDrift2Recomp-Windows-x64.exe)** · [Easy Setup ZIP](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/download/v1.0.4/TXRDrift2Recomp-v1.0.4-Windows-x64.zip) · [v1.0.4 release notes](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.4)
 
 Prepare a native runner from your own PlayStation 2 disc with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). The launcher, patches and tests build on the R: Racing Evolution and WRC projects. Keep the game, generated code, cache, logs and memory cards in ignored local storage.
 
 ## Changes in v1.0.4
+
+[Release files](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/releases/tag/v1.0.4)
 
 **No more compiling while you drive.** The game moves its graphics work through many small programs. Until now many of them were compiled only when the game first needed them, often in the middle of a race. Setup now finds them on your disc and compiles them beforehand, 212 on the American disc used for the tests. That takes a few minutes more. If setup cannot prepare every program, it says so and goes on, and the game compiles the rest while you play.
 
@@ -559,6 +561,27 @@ Checked with the finished files and the American disc `SLUS-21394` and the Europ
 - [x] The preparation of the graphics card and all 36 choices of the launcher settings.
 - [x] The finished EXE under Wine: its version, its disc check with the right disc and a wrong one, and the begin of the setup. A stand-in took the place of the game.
 - [ ] Races on other courses, and a race with the European disc at 60 Hz.
+- [ ] The whole setup and the game on a real Windows PC, a Steam Deck and a Mac.
+- [ ] AMD and Intel graphics cards, real controllers and wheels.
+
+### Release v1.0.4
+
+Published on 1 January 2027 from `0379ab6`, built in [run 53144927578](https://github.com/PipeKnight/tokyo-xtreme-racer-drift-2/actions/runs/53144927578). The commits after it are not part of this version.
+
+Checked with the finished files and the American disc `SLUS-21394`, on Linux with an NVIDIA card (RTX 4000 SFF Ada):
+
+- [x] Checksums, and the contents of the Linux and macOS packages and of the EXE against the commit.
+- [x] Setup from an empty folder: 212 vector programs, no place left out. The update from the public v1.0.3: memory card and keys stayed as they were, and two starts after it.
+- [x] The recorded race and a restart with the saved card: all 792 compared pictures and the whole sound are identical to v1.0.3.
+- [x] The same race with only the new search for graphics programs: nothing was left to compile on the way.
+- [x] The same race against an earlier test build of this version, up to picture 22,000: all 440 compared pictures and the sound are identical.
+- [x] Pictures of the real window at 4x and 6x, in the menus, without and with the new picture: the double edges of lines and boxes are gone.
+- [x] Auto, in TOCA Race Driver 3 with the same change: from a cold start it stayed at 2x until the compiling was over, where the old version went down to 1x at once.
+- [x] All 36 choices of the launcher settings on the graphics card, a quick save from v1.0.3, the preparation of the graphics card, and a second start while the game runs: it is refused, and the first game goes on.
+- [x] F1 with real keys, the controller and wheel tests, and closing the game while it compiles: gone after 0.5 seconds on the graphics card, all compilers ended.
+- [x] The finished EXE under Wine: its version, its disc check with the right disc and a wrong one, and the begin of the setup. A stand-in took the place of the game.
+- [ ] The European disc `SLES-53900` and the Japanese disc `SLPM-66022` with this version.
+- [ ] The speed of the clearer picture on a weak graphics card.
 - [ ] The whole setup and the game on a real Windows PC, a Steam Deck and a Mac.
 - [ ] AMD and Intel graphics cards, real controllers and wheels.
 
